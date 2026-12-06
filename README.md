@@ -1,28 +1,51 @@
 # ObservaCiudad
 
-Proyecto académico de Bases de Datos — UNAL 2026-II.
+Observatorio comunitario de reportes e incidentes urbanos — proyecto final de Bases de Datos, UNAL 2026-II.
 
-Sistema de registro y análisis de reportes ciudadanos e incidentes urbanos. Los datos de demostración son ficticios; no reemplaza sistemas oficiales de reporte.
+> **Estado:** diseño SQL y lógica de negocio propuesta en la rama `feature/logica-negocio-sql`. No hay resultados de ejecución MySQL ni API HTTP verificados. Todos los registros de prueba son ficticios. No reemplaza los canales oficiales.
 
-## Diseño
+## Modelo y documentación
+- `docs/01-requisitos/`: problema, alcance y reglas.
+- `docs/02-conceptual/`: modelo entidad-relación.
+- `docs/03-logico/`: modelo relacional y normalización.
+- `docs/04-fisico/`: MySQL, restricciones, índices.
+- `docs/05-arquitectura/`: auditoría de rúbrica, objetos y matriz de permisos.
+- `database/`: scripts SQL versionados.
+- `tests/`: pruebas SQL reproducibles.
 
-- `docs/01-requisitos`: alcance, reglas de negocio y requisitos.
-- `docs/02-conceptual`: diagrama entidad-relación.
-- `docs/03-logico`: esquema relacional y normalización.
-- `docs/04-fisico`: decisiones de implementación.
-- `docs/05-arquitectura`: arquitectura y auditoría de rúbrica.
-- `database`: scripts de esquema, semillas, vistas y consultas.
+## Requisitos
+MySQL **8.0.16+**, cuenta de instalación capaz de crear tablas, rutinas, triggers, vistas, roles y cuentas SQL. Para funciones almacenadas, servidores con registro binario pueden requerir configuración o permisos administrativos adicionales. No subir contraseñas a GitHub.
 
-## Ejecutar (MySQL 8.0.16+)
+## Crear base de datos de prueba
+Ejecutar **en este orden** desde el directorio raíz. Se recomienda un servidor local o contenedor desechable, NO una base con datos reales.
 
 ```bash
 mysql -u root -p < database/01_schema.sql
 mysql -u root -p < database/02_datos.sql
 mysql -u root -p < database/03_vistas_consultas.sql
+mysql -u root -p < database/04_funciones.sql
+mysql -u root -p < database/05_triggers.sql
+mysql -u root -p < database/06_procedimientos.sql
+mysql -u root -p < database/07_roles_permisos.sql
+mysql -u root -p < tests/test_logica_negocio.sql
 ```
 
-Los scripts son prototipo y **no han sido verificados aún en un servidor MySQL**. El script de semillas no es idempotente. No guardar credenciales en Git.
+`01_schema.sql` no destruye tablas anteriores pero al volver a ejecutarlo fallará si ya existen; `02_datos.sql` no es idempotente. Las pruebas alteran el incidente #3 y su historial; ejecutar **solo en un esquema recién creado y desechable**.
 
-## Estado
+## Módulos de negocio
+- Reportar: `sp_registrar_reporte` registra reporte + asociación en una misma transacción.
+- Seguimiento: `sp_registrar_seguimiento` registra observaciones de un moderador.
+- Estados: `sp_cambiar_estado_incidente` cambia estado y crea el registro histórico de forma atómica.
+- Funciones: total de reportes y días abierto por incidente.
+- Triggers: impiden altas desde usuarios inactivos y seguimiento por perfiles no autorizados.
 
-Entrega inicial de diseño y consultas. Pendientes: procedimientos, funciones, triggers, roles, API ORM y pruebas de integración. Ver `docs/05-arquitectura/auditoria-rubrica.md`.
+## Roles y seguridad
+`database/07_roles_permisos.sql` crea tres roles MySQL, los asigna a tres cuentas locales **bloqueadas**. Un administrador podrá asignar claves robustas y desbloquearlas de forma manual (sin versionar secretos). Los roles SQL son diferentes del perfil funcional en `usuario`. Las rutinas reciben identificadores del usuario: **no exponer la API públicamente hasta incorporar autenticación y enlazar la identidad real con estos IDs**.
+
+## Entregables aún pendientes
+- Validar el esquema, objetos y pruebas en un MySQL real.
+- Modelo EER en MySQL Workbench y consulta de álgebra relacional.
+- Backend Java/Python con ORM y al menos diez rutas HTTP.
+- Tres vistas arquitectónicas y documento final.
+
+Consultar `docs/05-arquitectura/auditoria-rubrica.md` y `docs/05-arquitectura/roles-y-logica.md`.

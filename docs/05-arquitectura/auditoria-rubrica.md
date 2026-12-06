@@ -1,36 +1,46 @@
-# Auditoría inicial según «Definición del proyecto.pdf» y sílabo 2026-II
-Fuente: Google Drive, carpeta Bases de datos. Revisión 2026-12-06.
+# Auditoría contra «Definición del proyecto.pdf» y sílabo 2026-II
+Fecha de revisión documental: 2026-12-06. Esta matriz diferencia **código publicado** y **ejecución validada**.
 
-| Exigencia | Mínimo | Estado de archivos |
-|---|---|---|
-| Tablas | 8, una N:M | 10 definidas; N:M reporte_incidente |
-| Registros de prueba | 10 por tabla principal | 10+ en usuario, ubicación, reporte, incidente, evidencia y seguimiento; catálogos menos de 10, historial sin datos |
-| Vistas | 3 | 3 redactadas |
-| Roles/usuarios SQL | 3 | 0, pendiente |
-| Consultas | 8, 3 JOIN y 2 agregación | 8 redactadas |
-| Índices | 3 justificados | 3 declarados y documentados |
-| Procedimientos | 3, 2 con transacción y rollback | 0 |
-| Funciones | 2 | 0 |
-| Triggers | 2 | 0 |
-| Rutas HTTP | 10 | 0 |
+**Evidencia:** GitHub Actions, workflow `Validacion SQL MySQL 8`, ejecución `47681077595`, commit `c407c771` — resultado **SUCCESS**. Pasaron las etapas de creación del esquema, carga de datos, instalación de funciones, triggers, procedimientos y roles, suite transaccional y verificaciones de objetos. Logs: `OK: funciones, 2 triggers, 3 procedimientos y casos transaccionales`. El entorno fue un servicio MySQL 8 efímero, no un despliegue de producción.
 
-Ningún script está validado todavía contra un servidor MySQL real. No confundir fuente preparada con funcionalidad probada.
+| Requisito | Mínimo de la rúbrica | Código / documentación presente | Prueba MySQL |
+|---|---|---|---|
+| Tablas | 8 y una N:M | 10; reporte_incidente N:M | Aprobado en CI MySQL 8 |
+| Registros | 10 por tabla principal | 10+ en usuario, ubicación, incidente, reporte, evidencia, seguimiento; catálogos menores | Carga correcta en CI; no se comprueba mínimo por tabla automáticamente |
+| Vistas | 3 | 3 en 03_vistas_consultas.sql | Aprobado en CI MySQL 8 |
+| Consultas SQL | 8, al menos 3 JOIN y 2 agregación | 8 en 03_vistas_consultas.sql | Aprobado en CI MySQL 8 |
+| Índices | 3 justificados | 3 explícitos en 01_schema.sql | DDL aprobado; conteo explícito no automatizado |
+| Roles SQL + usuarios | 3 | 3 roles, 3 cuentas SQL bloqueadas y asociadas en 07_roles_permisos.sql | Creación y SHOW GRANTS aprobados; pruebas de denegación pendientes |
+| Procedimientos | 3, >=2 transaccionales con rollback | 3 en 06_procedimientos.sql; 2 con START TRANSACTION/ROLLBACK | Aprobado en CI MySQL 8 |
+| Funciones | 2 | 2 en 04_funciones.sql | Aprobado en CI MySQL 8 |
+| Triggers | 2 | 2 en 05_triggers.sql | Aprobado en CI MySQL 8 |
+| Rutas HTTP | 10, CRUD + rutinas | 0: backend pendiente | No aplica aún |
 
-## Documento obligatorio
-- Introducción y negocio: contenido base en requisitos, informe final pendiente.
-- Modelo relacional Workbench: por generar.
-- Matriz de perfiles/roles: pendiente.
-- Consultas álgebra relacional: pendiente.
-- Consultas SQL: redactadas.
-- Objetos BD: vistas e índices redactados; otros pendientes.
-- Arquitectura: vistas descomposición, componentes-conectores y modelado pendientes.
+## Entregables documentales
+- Introducción y negocio: borrador de requisitos, falta informe formal.
+- Modelo relacional en Workbench: faltan archivo MWB/diagrama.
+- Matriz perfiles/roles: elaborada en `roles-y-logica.md`, resta validar permisos reales.
+- Álgebra relacional: pendiente.
+- Consultas SQL: 8 redactadas.
+- Vistas/índices/funciones/triggers/procedimientos: código redactado y explicación inicial.
+- Vistas arquitectónicas: descomposición, componentes/conectores, modelado: pendientes.
 - Conclusiones: pendientes.
+- Backend ORM + README: pendiente.
 
-## Metodología coherente con materiales
-Requerimientos → ER conceptual → transformación lógica → normalización → diseño físico y DDL → DML/datos → consultas → vistas/índices → transacciones/procedimientos/funciones/triggers/roles → ORM API HTTP → pruebas y documentación.
+## Secuencia seguida
+1. Identificación de problemática social y objetivos.
+2. Requerimientos y reglas de negocio.
+3. Diagrama ER conceptual en Mermaid.
+4. Esquema relacional, claves, N:M y normalización a 3FN.
+5. DDL físico MySQL y datos ficticios.
+6. Vistas, índices y consultas SQL.
+7. Procedimientos, funciones, triggers, roles y pruebas SQL **ejecutadas en CI MySQL 8**.
+8. Pendientes: pruebas locales/seguridad más exhaustivas, modelos Workbench, álgebra relacional, API/ORM, arquitectura y sustentación.
 
-## Alertas
-- El sílabo menciona grupos de 3–4; el usuario declara grupo de 2. Confirmar excepción.
-- La semana del 7 de diciembre figura como entrega final: comprobar día y hora concretos.
-- El dataset es simulado, no son reportes de situaciones reales.
-- Se debe verificar consistencia entre estado actual e historial en la siguiente implementación.
+## Riesgos críticos
+1. **Ejecución acotada:** la suite pasó en contenedor MySQL 8 de GitHub Actions, pero no demuestra compatibilidad en todas las instalaciones ni cubre concurrencia o penetración.
+2. **Identidad suplantable:** las rutinas `SQL SECURITY DEFINER` aceptan IDs del dominio; el backend debe autenticar, autorizar y asociar la cuenta al ID real.
+3. **Integridad de estado:** solo las rutinas mantienen historial atómico; los roles no reciben UPDATE directo de incidente, pero una cuenta privilegiada podría saltarse esa restricción.
+4. **Datos:** las asociaciones N:M entre zonas distintas requieren control de calidad y moderación.
+5. **Rúbrica:** exige un ORM Java/Python, 10 rutas HTTP y documentación arquitectónica; todavía no entregados.
+6. El sílabo menciona grupos de 3–4 integrantes y semana del 7 de diciembre como entrega. Confirmar la excepción de dos personas y la hora efectiva.
