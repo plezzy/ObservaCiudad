@@ -1,7 +1,7 @@
 name: Validacion SQL MySQL 8
 on:
   push:
-    branches: [master, feature/logica-negocio-sql]
+    branches: [master, feature/logica-negocio-sql, feature/backend-fastapi-orm]
   pull_request:
 
 jobs:
