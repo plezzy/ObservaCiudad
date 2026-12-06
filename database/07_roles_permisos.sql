@@ -8,6 +8,10 @@ CREATE ROLE IF NOT EXISTS 'rol_ciudadano', 'rol_moderador', 'rol_administrador';
 CREATE USER IF NOT EXISTS 'obs_ciudadano'@'localhost' ACCOUNT LOCK;
 CREATE USER IF NOT EXISTS 'obs_moderador'@'localhost' ACCOUNT LOCK;
 CREATE USER IF NOT EXISTS 'obs_administrador'@'localhost' ACCOUNT LOCK;
+-- Garantiza bloqueo también si la cuenta ya existía.
+ALTER USER 'obs_ciudadano'@'localhost' ACCOUNT LOCK;
+ALTER USER 'obs_moderador'@'localhost' ACCOUNT LOCK;
+ALTER USER 'obs_administrador'@'localhost' ACCOUNT LOCK;
 
 -- Ciudadano: consulta de catálogos, vistas e ingreso por rutina DEFINER.
 GRANT SELECT ON observaciudad.categoria TO 'rol_ciudadano';
