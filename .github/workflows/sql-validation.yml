@@ -1,0 +1,53 @@
+name: Validacion SQL MySQL 8
+on:
+  push:
+    branches: [master, feature/logica-negocio-sql]
+  pull_request:
+
+jobs:
+  sql:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: testpass
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -uroot -ptestpass"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      MYSQL_PWD: testpass
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar cliente MySQL
+        run: sudo apt-get update && sudo apt-get install -y default-mysql-client
+      - name: Crear esquema y cargar datos de prueba
+        run: |
+          mysql -h 127.0.0.1 -uroot < database/01_schema.sql
+          mysql -h 127.0.0.1 -uroot < database/02_datos.sql
+          mysql -h 127.0.0.1 -uroot < database/03_vistas_consultas.sql
+      - name: Instalar rutinas, triggers y roles
+        run: |
+          mysql -h 127.0.0.1 -uroot < database/04_funciones.sql
+          mysql -h 127.0.0.1 -uroot < database/05_triggers.sql
+          mysql -h 127.0.0.1 -uroot < database/06_procedimientos.sql
+          mysql -h 127.0.0.1 -uroot < database/07_roles_permisos.sql
+      - name: Ejecutar pruebas de lógica e integridad
+        run: mysql -h 127.0.0.1 -uroot < tests/test_logica_negocio.sql
+      - name: Verificar cantidades de objetos y asignaciones
+        run: |
+          mysql -h 127.0.0.1 -uroot -N -e "
+          SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='observaciudad' AND TABLE_TYPE='BASE TABLE';" | grep -qx 10
+          mysql -h 127.0.0.1 -uroot -N -e "
+          SELECT COUNT(*) FROM information_schema.VIEWS WHERE TABLE_SCHEMA='observaciudad';" | grep -qx 3
+          mysql -h 127.0.0.1 -uroot -N -e "
+          SELECT COUNT(*) FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA='observaciudad' AND ROUTINE_TYPE='PROCEDURE';" | grep -qx 3
+          mysql -h 127.0.0.1 -uroot -N -e "
+          SELECT COUNT(*) FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA='observaciudad' AND ROUTINE_TYPE='FUNCTION';" | grep -qx 2
+          mysql -h 127.0.0.1 -uroot -N -e "
+          SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA='observaciudad';" | grep -qx 2
+          mysql -h 127.0.0.1 -uroot -e "SHOW GRANTS FOR 'obs_ciudadano'@'localhost'; SHOW GRANTS FOR 'obs_moderador'@'localhost'; SHOW GRANTS FOR 'obs_administrador'@'localhost';"
