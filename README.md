@@ -42,10 +42,16 @@ mysql -u root -p < tests/test_logica_negocio.sql
 ## Roles y seguridad
 `database/07_roles_permisos.sql` crea tres roles MySQL, los asigna a tres cuentas locales **bloqueadas**. Un administrador podrá asignar claves robustas y desbloquearlas de forma manual (sin versionar secretos). Los roles SQL son diferentes del perfil funcional en `usuario`. Las rutinas reciben identificadores del usuario: **no exponer la API públicamente hasta incorporar autenticación y enlazar la identidad real con estos IDs**.
 
+## Ejecutar el backend
+
+Consultar [Guía local con MySQL Workbench y VS Code](docs/GUIA_LOCAL.md). Desde la raíz del repositorio, instalar `backend/requirements.txt`, configurar las variables `DATABASE_URL` y `DEMO_*` (ejemplos en `.env.example`) y arrancar `python -m uvicorn backend.app.main:app --reload`. Probar las rutas en `http://127.0.0.1:8000/docs`. Las pruebas SQL y HTTP se ejecutan automáticamente en GitHub Actions usando MySQL 8.
+
+Consultar también [contrato de 19 rutas HTTP](docs/06-api/endpoints.md).
+
 ## Entregables aún pendientes
 - Validar el esquema, objetos y pruebas en un MySQL real.
 - Modelo EER en MySQL Workbench y consulta de álgebra relacional.
-- Backend Java/Python con ORM y al menos diez rutas HTTP.
+- Validación de backend Python con ORM y al menos diez rutas HTTP (código en revisión en PR).
 - Tres vistas arquitectónicas y documento final.
 
 Consultar `docs/05-arquitectura/auditoria-rubrica.md` y `docs/05-arquitectura/roles-y-logica.md`.
