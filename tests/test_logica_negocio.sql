@@ -34,6 +34,9 @@ BEGIN
 
   -- Procedimiento transaccional 1: la FK falla DESPUES de insertar reporte.
   SELECT COUNT(*) INTO v_antes FROM reporte;
+  -- MySQL no copia un parametro OUT cuando el procedimiento termina con error;
+  -- se inicializa el valor local antes de probar el caso negativo.
+  SET v_id_reporte=NULL;
   SET v_error=FALSE;
   BEGIN
     DECLARE CONTINUE HANDLER FOR SQLEXCEPTION SET v_error=TRUE;
