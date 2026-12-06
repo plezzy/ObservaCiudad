@@ -1,4 +1,4 @@
-# Ejecutar ObservaCiudad localmente (Windows + MySQL Workbench + Python)
+# Ejecutar ObservaCiudad localmente (Windows o Ubuntu + MySQL + Python)
 
 ## 1. Requisitos
 - MySQL Server 8.0.16 o superior (Workbench solo es cliente visual; el servidor debe estar iniciado).
@@ -97,3 +97,156 @@ Para la rúbrica, abrir Workbench con `Database > Reverse Engineer` sobre el esq
 - `422 Unprocessable Entity`: cuerpo HTTP no coincide con esquema Pydantic.
 
 Este es un entorno académico local; no publicar el servicio en internet sin rediseñar autenticación, permisos y gestión de secretos.
+
+
+---
+
+# Ubuntu (terminal Bash, incluyendo WSL Ubuntu)
+
+Esta sección permite instalar, ejecutar y probar ObservaCiudad **sin MySQL Workbench**. Workbench es opcional, pero el artefacto EER editable `.mwb` sigue pendiente para la entrega académica.
+
+## U1. Instalar dependencias y arrancar MySQL
+
+En Ubuntu/Debian, desde tu terminal:
+
+```bash
+sudo apt update
+sudo apt install -y git mysql-server mysql-client python3 python3-venv python3-pip
+sudo service mysql start
+sudo mysql -e "SELECT VERSION() AS version_mysql;"
+python3 --version
+```
+
+En Ubuntu normal con systemd también puedes usar `sudo systemctl start mysql`. En WSL la opción `sudo service mysql start` suele funcionar aunque systemd esté deshabilitado.
+
+**Importante:** en muchas instalaciones Ubuntu el usuario MySQL `root` utiliza autenticación `auth_socket`, por eso `mysql -u root -p` puede fallar aunque `sudo mysql` funcione. Eso es normal. No necesitas cambiar el método de autenticación de root.
+
+## U2. Clonar y preparar el entorno de Python
+
+```bash
+git clone https://github.com/plezzy/ObservaCiudad.git
+cd ObservaCiudad
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r backend/requirements.txt
+```
+
+Si ya clonaste el repositorio anteriormente, entra a su carpeta y ejecuta `git pull origin master` antes de crear el entorno.
+
+## U3. Crear esquema, datos y objetos SQL desde Bash
+
+Desde la **raíz de ObservaCiudad**, ejecutar en este orden:
+
+```bash
+sudo mysql < database/01_schema.sql
+sudo mysql < database/02_datos.sql
+sudo mysql < database/03_vistas_consultas.sql
+sudo mysql < database/04_funciones.sql
+sudo mysql < database/05_triggers.sql
+sudo mysql < database/06_procedimientos.sql
+sudo mysql < database/07_roles_permisos.sql
+```
+
+Usa una base de demostración nueva. **Los scripts de esquema y semillas no son idempotentes**: no los ejecutes otra vez sobre una base existente con datos importantes.
+
+Para verificar desde la terminal:
+
+```bash
+sudo mysql observaciudad -e "SHOW TABLES;"
+sudo mysql observaciudad -e "SELECT COUNT(*) AS total_incidentes FROM incidente;"
+sudo mysql observaciudad -e "SELECT fn_total_reportes_incidente(1) AS reportes_incidente_1;"
+sudo mysql observaciudad -e "SELECT * FROM vw_incidentes_con_reportes LIMIT 5;"
+```
+
+Si deseas comprobar el esquema visual en Workbench más adelante, puedes conectarlo al mismo servidor y usar **Database → Reverse Engineer**. No es necesario para correr la API.
+
+## U4. Crear una cuenta de MySQL para la API local
+
+El backend conecta por TCP usando PyMySQL. No uses `root` con autenticación por socket. Abre una consola administradora:
+
+```bash
+sudo mysql
+```
+
+Dentro de MySQL, ejecuta estas instrucciones, **reemplazando la contraseña de ejemplo por una contraseña fuerte de tu elección**:
+
+```sql
+CREATE USER IF NOT EXISTS 'obs_api_local'@'localhost'
+  IDENTIFIED BY 'REEMPLAZA_CON_UNA_CLAVE_SEGURA';
+GRANT SELECT ON observaciudad.* TO 'obs_api_local'@'localhost';
+GRANT INSERT, UPDATE, DELETE ON observaciudad.categoria TO 'obs_api_local'@'localhost';
+GRANT EXECUTE ON observaciudad.* TO 'obs_api_local'@'localhost';
+SHOW GRANTS FOR 'obs_api_local'@'localhost';
+EXIT;
+```
+
+Esto permite leer datos, realizar el CRUD del catálogo `categoria` y llamar procedimientos/funciones. La cuenta solo es para uso local; los tres roles SQL de la rúbrica se crean aparte, en `07_roles_permisos.sql`, y sus cuentas quedan bloqueadas.
+
+Si `obs_api_local` ya existía, `CREATE USER IF NOT EXISTS` **no cambia** su contraseña: usa `ALTER USER 'obs_api_local'@'localhost' IDENTIFIED BY 'NUEVA_CLAVE';` cuando corresponda, sin guardar contraseñas en Git.
+
+## U5. Configurar credenciales y arrancar FastAPI
+
+Desde la raíz del proyecto, con el entorno virtual activo, exporta las variables para **esa sesión**. Usa los ID de los usuarios ficticios de la semilla: ciudadano=1, moderador=9, administrador=10.
+
+```bash
+export DATABASE_URL='mysql+pymysql://obs_api_local:CLAVE_MYSQL@127.0.0.1:3306/observaciudad'
+export DEMO_CITIZEN_USERNAME='ciudadano'
+export DEMO_CITIZEN_PASSWORD='CAMBIA_CLAVE_CIUDADANO'
+export DEMO_CITIZEN_ID='1'
+export DEMO_MODERATOR_USERNAME='moderador'
+export DEMO_MODERATOR_PASSWORD='CAMBIA_CLAVE_MODERADOR'
+export DEMO_MODERATOR_ID='9'
+export DEMO_ADMIN_USERNAME='administrador'
+export DEMO_ADMIN_PASSWORD='CAMBIA_CLAVE_ADMIN'
+export DEMO_ADMIN_ID='10'
+
+python -m uvicorn backend.app.main:app --reload --host 127.0.0.1
+```
+
+**No copies estos valores de contraseña literalmente.** Una contraseña en `DATABASE_URL` que contenga caracteres reservados como `@`, `/` o `#` debe codificarse con percent-encoding en la URL. Para mantener secretos fuera del historial de Bash, configura las variables desde un archivo privado de entorno o desde un gestor de secretos; `.env` está ignorado por Git. El backend **no lee `.env` automáticamente**. Si decides usarlo con Bash, el archivo debe tener sintaxis shell válida (valores entre comillas cuando tengan caracteres especiales) y cargarse con:
+
+```bash
+set -a
+source .env
+set +a
+```
+
+La configuración de ejemplo está en `.env.example`; cambia cada clave y revisa el formato antes de cargarla.
+
+Con la API levantada, abre **http://127.0.0.1:8000/docs** y usa **Authorize** para introducir una cuenta Basic de demostración. También puedes comprobar la salud desde otra terminal:
+
+```bash
+curl -s http://127.0.0.1:8000/health
+```
+
+La respuesta `{"status":"ok","service":"observaciudad"}` confirma el proceso HTTP, **no necesariamente la conexión con MySQL**. Para verificar la conexión, usa desde Swagger `GET /categorias` con una cuenta de demostración.
+
+## U6. Ejecutar pruebas desde Ubuntu
+
+Las pruebas SQL hacen cambios en el incidente 3 y su historial. **Solo ejecutar sobre una base desechable recién creada**, no sobre datos a conservar:
+
+```bash
+sudo mysql < tests/test_logica_negocio.sql
+```
+
+Las pruebas HTTP también escriben datos de ejemplo; requieren la BD inicializada y las variables de entorno exportadas:
+
+```bash
+python -m pytest -q tests/test_api.py
+```
+
+Resultado esperado en la suite HTTP: **7 pruebas aprobadas**. GitHub Actions ya las ejecutó correctamente sobre un contenedor MySQL 8, pero conviene repetirlas en tu equipo para comprobar instalación y configuración local.
+
+## U7. Problemas frecuentes en Ubuntu
+
+- `Can't connect to local MySQL server`: ejecutar `sudo service mysql start` y comprobar `sudo service mysql status`.
+- `Access denied for user 'root'@'localhost'`: probar `sudo mysql` por autenticación `auth_socket`; no cambiar root innecesariamente.
+- `Access denied for user 'obs_api_local'`: revisar la contraseña en `DATABASE_URL` y `SHOW GRANTS`, y comprobar si la cuenta se creó para `localhost`.
+- `No module named venv`: instalar `python3-venv`.
+- `externally-managed-environment`: activar `.venv` y usar `python -m pip` dentro de él, sin `sudo pip`.
+- `Unknown database 'observaciudad'`: falta `01_schema.sql`.
+- `PROCEDURE ... does not exist`: falta `06_procedimientos.sql`.
+- `Access denied; you need CREATE ROUTINE`: instalar las rutinas con `sudo mysql` en tu servidor de pruebas.
+- En **WSL**, si el navegador de Windows no abre `127.0.0.1:8000`, revisa el reenvío de puertos de WSL; evita publicar la API en redes externas.
+
+**Seguridad:** la autenticación HTTP Basic, los usuarios ficticios y los privilegios de demostración son solo para uso académico local. No expongas esta API directamente a Internet.
