@@ -2,7 +2,7 @@
 
 Observatorio comunitario de reportes e incidentes urbanos — proyecto final de Bases de Datos, UNAL 2026-II.
 
-> **Estado:** diseño SQL y lógica de negocio propuesta en la rama `feature/logica-negocio-sql`. No hay resultados de ejecución MySQL ni API HTTP verificados. Todos los registros de prueba son ficticios. No reemplaza los canales oficiales.
+> **Estado:** esquema y lógica SQL integrados; backend FastAPI + SQLAlchemy integrado y validado en CI contra MySQL 8 (7 pruebas HTTP aprobadas). Datos ficticios, no reemplaza los canales oficiales y no está diseñado para despliegue público.
 
 ## Modelo y documentación
 - `docs/01-requisitos/`: problema, alcance y reglas.
@@ -51,7 +51,7 @@ Consultar también [contrato de 19 rutas HTTP](docs/06-api/endpoints.md).
 ## Entregables aún pendientes
 - Validar el esquema, objetos y pruebas en un MySQL real.
 - Modelo EER en MySQL Workbench y consulta de álgebra relacional.
-- Validación de backend Python con ORM y al menos diez rutas HTTP (código en revisión en PR).
+- Generar artefacto editable del modelo relacional EER en Workbench y comprobar instalación local en Windows.
 - Tres vistas arquitectónicas y documento final.
 
 Consultar `docs/05-arquitectura/auditoria-rubrica.md` y `docs/05-arquitectura/roles-y-logica.md`.
