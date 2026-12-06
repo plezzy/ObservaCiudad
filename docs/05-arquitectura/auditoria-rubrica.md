@@ -1,5 +1,7 @@
 # Auditoría contra «Definición del proyecto.pdf» y sílabo 2026-II
-Fecha de revisión documental: 2026-12-06. Esta matriz diferencia **código publicado** y **ejecución validada**.
+Fecha de revisión documental: 2026-12-06.
+
+**Evidencia API:** GitHub Actions `47684680926`: paso HTTP exitoso, `7 passed, 1 warning`; también pasó toda la suite SQL. El warning corresponde a depreciación de dependencias del TestClient, no a fallo de prueba. Esta matriz diferencia **código publicado** y **ejecución validada**.
 
 **Evidencia:** GitHub Actions, workflow `Validacion SQL MySQL 8`, ejecución `47681077595`, commit `c407c771` — resultado **SUCCESS**. Pasaron las etapas de creación del esquema, carga de datos, instalación de funciones, triggers, procedimientos y roles, suite transaccional y verificaciones de objetos. Logs: `OK: funciones, 2 triggers, 3 procedimientos y casos transaccionales`. El entorno fue un servicio MySQL 8 efímero, no un despliegue de producción.
 
@@ -14,7 +16,7 @@ Fecha de revisión documental: 2026-12-06. Esta matriz diferencia **código publ
 | Procedimientos | 3, >=2 transaccionales con rollback | 3 en 06_procedimientos.sql; 2 con START TRANSACTION/ROLLBACK | Aprobado en CI MySQL 8 |
 | Funciones | 2 | 2 en 04_funciones.sql | Aprobado en CI MySQL 8 |
 | Triggers | 2 | 2 en 05_triggers.sql | Aprobado en CI MySQL 8 |
-| Rutas HTTP | 10, CRUD + rutinas | 0: backend pendiente | No aplica aún |
+| Rutas HTTP | 10, CRUD + rutinas | 19 rutas FastAPI, modelos ORM SQLAlchemy, CRUD de categorías y consumo de SP/funciones/vistas | 7 pruebas HTTP aprobadas en CI MySQL 8 |
 
 ## Entregables documentales
 - Introducción y negocio: borrador de requisitos, falta informe formal.
@@ -25,7 +27,7 @@ Fecha de revisión documental: 2026-12-06. Esta matriz diferencia **código publ
 - Vistas/índices/funciones/triggers/procedimientos: código redactado y explicación inicial.
 - Vistas arquitectónicas: descomposición, componentes/conectores, modelado: pendientes.
 - Conclusiones: pendientes.
-- Backend ORM + README: pendiente.
+- Backend ORM + README: implementado, con 19 rutas y `docs/GUIA_LOCAL.md`. Faltan pruebas locales en Windows y reforzar seguridad antes de uso fuera de demo.
 
 ## Secuencia seguida
 1. Identificación de problemática social y objetivos.
@@ -35,12 +37,13 @@ Fecha de revisión documental: 2026-12-06. Esta matriz diferencia **código publ
 5. DDL físico MySQL y datos ficticios.
 6. Vistas, índices y consultas SQL.
 7. Procedimientos, funciones, triggers, roles y pruebas SQL **ejecutadas en CI MySQL 8**.
-8. Pendientes: pruebas locales/seguridad más exhaustivas, modelos Workbench, álgebra relacional, API/ORM, arquitectura y sustentación.
+8. Backend FastAPI + ORM y 19 rutas: probado sobre MySQL 8 efímero en CI (ejecución `47684680926`, 7/7 pruebas HTTP).
+9. Pendientes: pruebas locales/seguridad más exhaustivas, modelos Workbench, álgebra relacional, arquitectura y sustentación.
 
 ## Riesgos críticos
 1. **Ejecución acotada:** la suite pasó en contenedor MySQL 8 de GitHub Actions, pero no demuestra compatibilidad en todas las instalaciones ni cubre concurrencia o penetración.
 2. **Identidad suplantable:** las rutinas `SQL SECURITY DEFINER` aceptan IDs del dominio; el backend debe autenticar, autorizar y asociar la cuenta al ID real.
 3. **Integridad de estado:** solo las rutinas mantienen historial atómico; los roles no reciben UPDATE directo de incidente, pero una cuenta privilegiada podría saltarse esa restricción.
 4. **Datos:** las asociaciones N:M entre zonas distintas requieren control de calidad y moderación.
-5. **Rúbrica:** exige un ORM Java/Python, 10 rutas HTTP y documentación arquitectónica; todavía no entregados.
+5. **Rúbrica:** ORM Python y 19 rutas HTTP entregadas; documentación arquitectónica formal y modelo Workbench aún pendientes.
 6. El sílabo menciona grupos de 3–4 integrantes y semana del 7 de diciembre como entrega. Confirmar la excepción de dos personas y la hora efectiva.
