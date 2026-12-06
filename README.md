@@ -44,14 +44,14 @@ mysql -u root -p < tests/test_logica_negocio.sql
 
 ## Ejecutar el backend
 
-Consultar [Guía local con MySQL Workbench y VS Code](docs/GUIA_LOCAL.md). Desde la raíz del repositorio, instalar `backend/requirements.txt`, configurar las variables `DATABASE_URL` y `DEMO_*` (ejemplos en `.env.example`) y arrancar `python -m uvicorn backend.app.main:app --reload`. Probar las rutas en `http://127.0.0.1:8000/docs`. Las pruebas SQL y HTTP se ejecutan automáticamente en GitHub Actions usando MySQL 8.
+Consultar [Guía local para Ubuntu (Bash), MySQL Workbench y Windows](docs/GUIA_LOCAL.md). Desde la raíz del repositorio, instalar `backend/requirements.txt`, configurar las variables `DATABASE_URL` y `DEMO_*` (ejemplos en `.env.example`) y arrancar `python -m uvicorn backend.app.main:app --reload`. Probar las rutas en `http://127.0.0.1:8000/docs`. Las pruebas SQL y HTTP se ejecutan automáticamente en GitHub Actions usando MySQL 8.
 
 Consultar también [contrato de 19 rutas HTTP](docs/06-api/endpoints.md).
 
 ## Entregables aún pendientes
 - Validar el esquema, objetos y pruebas en un MySQL real.
 - Modelo EER en MySQL Workbench y consulta de álgebra relacional.
-- Generar artefacto editable del modelo relacional EER en Workbench y comprobar instalación local en Windows.
+- Generar artefacto editable del modelo relacional EER en Workbench y comprobar instalación local en Ubuntu/Windows.
 - Tres vistas arquitectónicas y documento final.
 
 Consultar `docs/05-arquitectura/auditoria-rubrica.md` y `docs/05-arquitectura/roles-y-logica.md`.
