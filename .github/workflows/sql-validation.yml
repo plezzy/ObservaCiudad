@@ -51,3 +51,22 @@ jobs:
           mysql -h 127.0.0.1 -uroot -N -e "
           SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA='observaciudad';" | grep -qx 2
           mysql -h 127.0.0.1 -uroot -e "SHOW GRANTS FOR 'obs_ciudadano'@'localhost'; SHOW GRANTS FOR 'obs_moderador'@'localhost'; SHOW GRANTS FOR 'obs_administrador'@'localhost';"
+      - name: Preparar Python para pruebas HTTP
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias backend
+        run: python -m pip install -r backend/requirements.txt
+      - name: Verificar API HTTP con MySQL real
+        env:
+          DATABASE_URL: mysql+pymysql://root:testpass@127.0.0.1:3306/observaciudad
+          DEMO_CITIZEN_USERNAME: ciudadano
+          DEMO_CITIZEN_PASSWORD: test-ciudadano-ci
+          DEMO_CITIZEN_ID: "1"
+          DEMO_MODERATOR_USERNAME: moderador
+          DEMO_MODERATOR_PASSWORD: test-moderador-ci
+          DEMO_MODERATOR_ID: "9"
+          DEMO_ADMIN_USERNAME: administrador
+          DEMO_ADMIN_PASSWORD: test-admin-ci
+          DEMO_ADMIN_ID: "10"
+        run: python -m pytest -q tests/test_api.py
