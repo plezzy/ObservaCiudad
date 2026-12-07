@@ -5,7 +5,7 @@ Motor MySQL 8.0.16+ con InnoDB, colación utf8mb4_0900_ai_ci. Script base en `da
 - FK protegen integridad referencial; cascadas solo en evidencia/reporte_incidente al eliminar reporte.
 - CHECK para latitud, longitud, par de coordenadas y fechas de incidente.
 - Tres índices adicionales orientados a filtros por zona, categoría/estado e historial cronológico.
-- El equipo informa que generó el EER en MySQL Workbench. Queda **pendiente incorporarlo al repositorio y revisarlo** frente a `database/01_schema.sql`. Guardar aquí, por ejemplo, `ObservaCiudad.mwb` y `ObservaCiudad-EER.png`; no reemplazar el DDL con el diagrama.
+- El modelo **ya está incorporado**: `diagramERR.mwb` (editable en Workbench) y `diagrama ERR.png` (captura del EER). La imagen contiene visualmente 10 tablas y 3 vistas. El archivo `.mwb` es un ZIP/XML de Workbench; la prueba `tests/test_workbench_model.py` contrasta automáticamente los nombres de tablas del modelo con el DDL.
 - Verificación del EER: 10 tablas, PK y FK, la PK compuesta de `reporte_incidente`, cardinalidades 1:N y N:M y tipos/relaciones compatibles con el esquema SQL. Si Workbench hace reverse engineering sobre otro servidor/esquema, confirmar que sea la misma `observaciudad` ejecutada por FastAPI.
 - Para evolución del esquema, evitar ejecutar el DDL sobre bases con datos sin migraciones controladas.
 
@@ -14,4 +14,4 @@ Motor MySQL 8.0.16+ con InnoDB, colación utf8mb4_0900_ai_ci. Script base en `da
 2. `database/02_datos.sql`
 3. `database/03_vistas_consultas.sql`
 
-No existe evidencia de ejecución real en MySQL al publicar estos archivos. Semillas ficticias, no idempotentes.
+Los scripts SQL y el backend se validaron en GitHub Actions con MySQL 8; además, el equipo comprobó su ejecución local en Ubuntu. Las semillas siguen siendo ficticias y no idempotentes. La validación del modelo `.mwb` se ejecuta por separado en CI.
