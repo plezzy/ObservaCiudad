@@ -20,7 +20,7 @@ Fecha de revisión documental: 2026-12-06.
 
 ## Entregables documentales
 - Introducción y negocio: borrador de requisitos, falta informe formal.
-- Modelo relacional en Workbench: el equipo indica que el MWB fue generado, pero todavía **no está incorporado ni revisado** en el repositorio.
+- Modelo relacional en Workbench: **incorporados** `docs/04-fisico/diagramERR.mwb` y `docs/04-fisico/diagrama ERR.png`; el PNG muestra las 10 tablas y 3 vistas. Prueba estructural del MWB añadida a CI; comprobar su estado.
 - Matriz perfiles/roles: elaborada en `roles-y-logica.md`, resta validar permisos reales.
 - Álgebra relacional: ocho expresiones redactadas en `docs/03-logico/algebra-relacional.md`; convención extendida pendiente de aprobación del docente.
 - Consultas SQL: 8 redactadas.
@@ -39,12 +39,13 @@ Fecha de revisión documental: 2026-12-06.
 7. Procedimientos, funciones, triggers, roles y pruebas SQL **ejecutadas en CI MySQL 8**.
 8. Backend FastAPI + ORM y 19 rutas: probado sobre MySQL 8 efímero en CI (ejecución `47684680926`, 7/7 pruebas HTTP).
 9. Álgebra relacional, tres vistas arquitectónicas e informe consolidados como archivos Markdown versionados.
-10. Pendientes: incorporar/revisar EER MWB, evidencias locales, verificar convenciones del docente y preparar entrega/sustentación.
+10. EER MWB y captura PNG incorporados en `docs/04-fisico/`.
+11. Pendientes: capturas de Swagger/historial (si se requieren), verificar notación de álgebra relacional del docente y preparar exportación del informe/sustentación.
 
 ## Riesgos críticos
 1. **Ejecución acotada:** la suite pasó en contenedor MySQL 8 de GitHub Actions, pero no demuestra compatibilidad en todas las instalaciones ni cubre concurrencia o penetración.
 2. **Identidad suplantable:** las rutinas `SQL SECURITY DEFINER` aceptan IDs del dominio; el backend debe autenticar, autorizar y asociar la cuenta al ID real.
 3. **Integridad de estado:** solo las rutinas mantienen historial atómico; los roles no reciben UPDATE directo de incidente, pero una cuenta privilegiada podría saltarse esa restricción.
 4. **Datos:** las asociaciones N:M entre zonas distintas requieren control de calidad y moderación.
-5. **Rúbrica:** ORM Python y 19 rutas HTTP entregadas; documentación arquitectónica formal y modelo Workbench aún pendientes.
-6. El sílabo menciona grupos de 3–4 integrantes. El equipo informa que trabaja con dos integrantes y que **la fecha del sílabo no está actualizada**; confirmar los acuerdos con el profesor y consignar la fecha vigente en el informe.
+5. **Rúbrica:** ORM Python, 19 rutas HTTP, tres vistas arquitectónicas Mermaid y modelo Workbench incorporados. La revisión de diagramas y del informe corresponde al cierre documental.
+6. El sílabo menciona grupos de 3–4 y una fecha desactualizada. El equipo trabaja con dos integrantes y actualizó el informe con entrega el **14 de diciembre de 2026**; confirmar que el docente acepta el grupo de dos y esa fecha.
