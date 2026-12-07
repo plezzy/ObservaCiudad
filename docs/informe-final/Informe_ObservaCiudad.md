@@ -1,8 +1,8 @@
 # Informe final de proyecto — ObservaCiudad
 **Bases de Datos, Universidad Nacional de Colombia — 2026-II**  
 **Profesor:** David Julián Bustos Cortés  
-**Integrantes:** [Integrante 1] y [Integrante 2]  
-**Fecha de entrega:** [fecha confirmada por el profesor]  
+**Integrantes:** Juan Pablo Sánchez Ibáñez y William Daniel Bonilla Arias
+**Fecha de entrega:** Lunes 14 de diciembre 
 
 > Documento técnico en Markdown, listo para edición y exportación. No incluye identificaciones inventadas ni capturas no obtenidas. **Antes de la entrega** completar los datos personales, incorporar el diagrama EER `.mwb` y evidencia visual, y revisar la fecha real.
 
