@@ -46,7 +46,7 @@ mysql -u root -p < tests/test_logica_negocio.sql
 
 Consultar [Guía local para Ubuntu (Bash), MySQL Workbench y Windows](docs/GUIA_LOCAL.md). Desde la raíz del repositorio, instalar `backend/requirements.txt`, configurar las variables `DATABASE_URL` y `DEMO_*` (ejemplos en `.env.example`) y arrancar `python -m uvicorn backend.app.main:app --reload`. Probar las rutas en `http://127.0.0.1:8000/docs`. Las pruebas SQL y HTTP se ejecutan automáticamente en GitHub Actions usando MySQL 8.
 
-Consultar también [contrato de 19 rutas HTTP](docs/06-api/endpoints.md).
+Consultar también [contrato de 19 rutas HTTP](docs/06-api/endpoints.md) y [pruebas funcionales desde Swagger](docs/06-api/pruebas-swagger.md), con recorridos por rol y verificación SQL.
 
 ## Entregables aún pendientes
 - Validar el esquema, objetos y pruebas en un MySQL real.
