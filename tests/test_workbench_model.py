@@ -26,13 +26,20 @@ class WorkbenchModelTest(unittest.TestCase):
         # Workbench usa nodos <value type="object" struct-name="db.mysql.Table">
         # para las tablas del modelo y un hijo 'name' para su denominación.
         model_tables = set()
+        model_views = set()
+        model_schemas = set()
         for element in xml.iter():
             struct = element.attrib.get("struct-name", "")
-            if struct not in {"db.mysql.Table", "db.Table"}:
+            target = {
+                "db.mysql.Table": model_tables,
+                "db.mysql.View": model_views,
+                "db.mysql.Schema": model_schemas
+            }.get(struct)
+            if target is None:
                 continue
             for child in element:
                 if child.attrib.get("key") == "name" and child.text:
-                    model_tables.add(child.text.strip())
+                    target.add(child.text.strip())
                     break
 
         schema = DDL.read_text(encoding="utf-8")
@@ -40,6 +47,12 @@ class WorkbenchModelTest(unittest.TestCase):
         self.assertEqual(len(sql_tables), 10, "El DDL no contiene las 10 tablas esperadas")
         self.assertEqual(model_tables, sql_tables,
                          f"Diferencia EER vs DDL: modelo={sorted(model_tables)}, SQL={sorted(sql_tables)}")
+        self.assertIn("observaciudad", model_schemas)
+        self.assertEqual(model_views, {
+            "vw_incidentes_con_reportes",
+            "vw_pendientes_por_zona",
+            "vw_resumen_por_categoria"
+        }, "Las vistas del EER difieren de las definidas en SQL")
 
     def test_png_is_present_and_readable(self):
         self.assertTrue(PNG.is_file(), "No existe imagen del modelo EER")
