@@ -20,7 +20,7 @@ Fecha de revisión documental: 2026-12-06.
 
 ## Entregables documentales
 - Introducción y negocio: borrador de requisitos, falta informe formal.
-- Modelo relacional en Workbench: **incorporados** `docs/04-fisico/diagramERR.mwb` y `docs/04-fisico/diagrama ERR.png`; el PNG muestra las 10 tablas y 3 vistas. Prueba estructural del MWB añadida a CI; comprobar su estado.
+- Modelo relacional en Workbench: **incorporados** `docs/04-fisico/diagramERR.mwb` y `docs/04-fisico/diagrama ERR.png`; el PNG muestra las 10 tablas y 3 vistas. La estructura XML del MWB fue inspeccionada directamente: contiene exactamente las 10 tablas (`usuario`, `reporte`, `incidente`, `reporte_incidente`, `evidencia`, `seguimiento`, `categoria`, `ubicacion`, `estado`, `historial_estado`), las 3 vistas y el esquema `observaciudad`. También incluye el esquema vacío predeterminado `mydb`, sin tablas adicionales. Se versionó la prueba reproducible `tests/test_workbench_model.py`; revisar su ejecución en GitHub Actions.
 - Matriz perfiles/roles: elaborada en `roles-y-logica.md`, resta validar permisos reales.
 - Álgebra relacional: ocho expresiones redactadas en `docs/03-logico/algebra-relacional.md`; convención extendida pendiente de aprobación del docente.
 - Consultas SQL: 8 redactadas.
