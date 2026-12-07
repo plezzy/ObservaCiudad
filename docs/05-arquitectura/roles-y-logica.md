@@ -30,4 +30,4 @@ Las cuentas `obs_ciudadano@localhost`, `obs_moderador@localhost` y `obs_administ
 - No implementar automáticamente seguimiento oficial ni validar observaciones reales basándose en datos ficticios.
 
 ## Pruebas
-`tests/test_logica_negocio.sql` verifica casos positivos, integridad, rollback, triggers y funciones en una BD **desechable**. No tenemos constancia de ejecución real en MySQL.
+`tests/test_logica_negocio.sql` verifica casos positivos, integridad, rollback, triggers y funciones en una BD **desechable**. Esta suite ya se ejecutó con resultado exitoso en CI MySQL 8; la evidencia se relaciona en `docs/05-arquitectura/auditoria-rubrica.md`. Pruebas de permisos de roles en sesiones separadas y autenticación de producción siguen fuera del alcance.
