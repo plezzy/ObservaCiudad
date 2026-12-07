@@ -32,6 +32,22 @@ jobs:
           mysql -h 127.0.0.1 -uroot < database/01_schema.sql
           mysql -h 127.0.0.1 -uroot < database/02_datos.sql
           mysql -h 127.0.0.1 -uroot < database/03_vistas_consultas.sql
+      - name: Verificar datos mínimos por tabla principal e índices
+        run: |
+          mysql -h 127.0.0.1 -uroot -N -e "
+          SELECT IF(
+            (SELECT COUNT(*) FROM observaciudad.usuario)>=10 AND
+            (SELECT COUNT(*) FROM observaciudad.ubicacion)>=10 AND
+            (SELECT COUNT(*) FROM observaciudad.incidente)>=10 AND
+            (SELECT COUNT(*) FROM observaciudad.reporte)>=10 AND
+            (SELECT COUNT(*) FROM observaciudad.evidencia)>=10 AND
+            (SELECT COUNT(*) FROM observaciudad.seguimiento)>=10 AND
+            (SELECT COUNT(*) FROM observaciudad.reporte_incidente)>=10,1,0);" | grep -qx 1
+          mysql -h 127.0.0.1 -uroot -N -e "
+          SELECT COUNT(DISTINCT INDEX_NAME)
+          FROM information_schema.STATISTICS
+          WHERE TABLE_SCHEMA='observaciudad'
+            AND INDEX_NAME IN ('idx_ubicacion_zona','idx_incidente_categoria_estado','idx_historial_incidente_fecha');" | grep -qx 3
       - name: Instalar rutinas, triggers y roles
         run: |
           mysql -h 127.0.0.1 -uroot < database/04_funciones.sql
