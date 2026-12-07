@@ -28,6 +28,7 @@
 
 - [x] Modelo Workbench y PNG subidos a `master`.
 - [x] Imagen inspeccionada: se observan 10 tablas y 3 vistas.
+- [x] Archivo `.mwb` inspeccionado internamente: esquema `observaciudad`, diez tablas con nombres equivalentes al DDL y tres vistas. El esquema vacío adicional `mydb` no afecta la implementación.
 - [x] Informe con integrantes y fecha informados por el equipo.
 - [x] Scripts SQL y backend previamente validados con MySQL 8 en GitHub Actions (7 pruebas HTTP).
 - [x] Prueba automática de estructura Workbench/DDL agregada al workflow.
