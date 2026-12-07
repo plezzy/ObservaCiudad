@@ -2,9 +2,9 @@
 **Bases de Datos, Universidad Nacional de Colombia — 2026-II**  
 **Profesor:** David Julián Bustos Cortés  
 **Integrantes:** Juan Pablo Sánchez Ibáñez y William Daniel Bonilla Arias
-**Fecha de entrega:** Lunes 14 de diciembre 
+**Fecha de entrega:** Lunes 14 de diciembre de 2026 
 
-> Documento técnico en Markdown, listo para edición y exportación. No incluye identificaciones inventadas ni capturas no obtenidas. **Antes de la entrega** completar los datos personales, incorporar el diagrama EER `.mwb` y evidencia visual, y revisar la fecha real.
+> Documento técnico en Markdown, listo para revisión y exportación. Los integrantes y la fecha corresponden a los datos actualizados por el equipo. El modelo EER editable y su imagen ya están versionados; las capturas de la demostración HTTP siguen pendientes de anexarse si se solicitan.
 
 ## 1. Introducción
 La gestión de problemas urbanos puede verse afectada cuando observaciones ciudadanas sobre una misma situación se registran de manera aislada. La repetición de reportes, la falta de trazabilidad del estado y la dificultad para consultar patrones por territorio son problemas de organización de información. ObservaCiudad propone una base de datos relacional para registrar reportes, vincularlos con incidentes urbanos y consultar su seguimiento de manera estructurada.
@@ -44,7 +44,7 @@ El esquema completo, las PK/FK y dependencias funcionales están en `docs/03-log
 **3FN:** categorías y estados se representan en tablas separadas, evitando repetir sus nombres por incidente. La revisión detallada de dependencias se presenta en `docs/03-logico/modelo-relacional.md`. Es un diseño normalizado según las reglas actuales, no una prueba formal exhaustiva de todas las dependencias posibles del dominio.
 
 ### 3.4 Implementación física y Workbench
-Motor **MySQL 8**, tablas **InnoDB**, cadenas **utf8mb4**, claves, FKs, restricciones `CHECK`, índices y PK compuesta. El esquema reproducible es `database/01_schema.sql`. Se implementaron **10 tablas**. La persona responsable del modelo visual debe agregar el archivo editable MySQL Workbench `.mwb` a `docs/04-fisico/`, junto con una exportación PNG/PDF del EER si el profesor la solicita. El diagrama aún no fue inspeccionado en este informe y debe corresponder a `01_schema.sql`.
+Motor **MySQL 8**, tablas **InnoDB**, cadenas **utf8mb4**, claves, FKs, restricciones `CHECK`, índices y PK compuesta. El esquema reproducible es `database/01_schema.sql`. Se implementaron **10 tablas**. El equipo incorporó el modelo editable [diagramERR.mwb](../04-fisico/diagramERR.mwb) y la imagen [diagrama ERR.png](../04-fisico/diagrama%20ERR.png). La imagen fue inspeccionada y presenta las 10 tablas y las 3 vistas. La verificación automática estructural del archivo Workbench contra los nombres de tablas del DDL está en `tests/test_workbench_model.py`; la ejecución de CI debe confirmar su resultado.
 
 ## 4. Matriz de perfiles, roles y permisos
 Existen dos planos diferenciados: el perfil del usuario de negocio en `usuario.perfil` y los **roles del gestor MySQL**, implementados en `database/07_roles_permisos.sql`.
@@ -145,7 +145,7 @@ El contrato completo está en `docs/06-api/endpoints.md` y la guía de pruebas m
 **Limitaciones de validación:** no se probaron cargas concurrentes, rendimiento con dataset grande, las autorizaciones usando cuentas SQL desbloqueadas desde diferentes sesiones, ni un despliegue seguro de producción.
 
 **Evidencias por incorporar (sin contraseñas visibles):**
-- Captura EER de MySQL Workbench y archivo `.mwb`.
+- EER y `.mwb`: **incorporados** en `docs/04-fisico/`; falta incluir la imagen en una exportación PDF del informe si se solicita.
 - Respuesta Swagger de POST reporte y GET de consulta.
 - Respuesta Swagger de POST cambio de estado y consulta `historial_estado`.
 - Captura del resultado de CI, sin información sensible.
@@ -159,7 +159,7 @@ La decisión arquitectónica más importante fue mantener la lógica transaccion
 | Exigencia del docente | Evidencia del repositorio |
 |---|---|
 | Introducción, negocio y alcance | Este informe, `docs/01-requisitos/requerimientos.md` |
-| Modelo relacional Workbench | `docs/04-fisico/` (incorporar archivo `.mwb` y captura) |
+| Modelo relacional Workbench | `docs/04-fisico/diagramERR.mwb` y `docs/04-fisico/diagrama ERR.png` |
 | Matriz de roles | `docs/05-arquitectura/roles-y-logica.md` y `database/07_roles_permisos.sql` |
 | Álgebra relacional | `docs/03-logico/algebra-relacional.md` |
 | SQL y vistas | `database/03_vistas_consultas.sql` |
