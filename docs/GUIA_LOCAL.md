@@ -213,7 +213,7 @@ set +a
 
 La configuración de ejemplo está en `.env.example`; cambia cada clave y revisa el formato antes de cargarla.
 
-Con la API levantada, abre **http://127.0.0.1:8000/docs** y usa **Authorize** para introducir una cuenta Basic de demostración. También puedes comprobar la salud desde otra terminal:
+Con la API levantada, abre **http://127.0.0.1:8000/docs** y usa **Authorize** para introducir una cuenta Basic de demostración. **Después continúa con la [guía paso a paso de pruebas funcionales en Swagger](06-api/pruebas-swagger.md)**: ciudadano, moderador, administrador, cuerpos JSON, códigos HTTP, validación de historial y resultados esperados. También puedes comprobar la salud desde otra terminal:
 
 ```bash
 curl -s http://127.0.0.1:8000/health
