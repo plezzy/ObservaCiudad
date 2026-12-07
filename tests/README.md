@@ -23,5 +23,8 @@ La última prueba **modifica** el incidente #3 y escribe su historial. Se requie
 - Salida `OK: funciones, 2 triggers, 3 procedimientos y casos transaccionales` de la prueba.
 - Revisar permisos mediante `SHOW GRANTS FOR 'rol_ciudadano';`, etc., y `SHOW GRANTS FOR 'obs_moderador'@'localhost';`.
 
-### Estado
-Pruebas **escritas, no ejecutadas en un servidor MySQL** durante esta revisión. Antes de afirmar cumplimiento funcional debe existir captura/log real con versión del servidor y resultados.
+### Evidencia y límites
+- GitHub Actions ejecutó con éxito la suite SQL sobre MySQL 8; ver la auditoría en `docs/05-arquitectura/auditoria-rubrica.md`.
+- La suite HTTP de `tests/test_api.py` pasó 7/7 pruebas en CI.
+- `tests/test_workbench_model.py` comprueba que el modelo EER contiene los nombres de las 10 tablas del DDL y que existe la imagen PNG. Revisar el estado del workflow de cierre antes de afirmar que la comparación está validada.
+- Las pruebas de MySQL se deben ejecutar sobre una base desechable y no sustituyen controles de seguridad para producción.
