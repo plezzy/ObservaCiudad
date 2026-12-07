@@ -25,6 +25,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Instalar cliente MySQL
         run: sudo apt-get update && sudo apt-get install -y default-mysql-client
+      - name: Validar modelo Workbench contra DDL
+        run: python3 -m unittest discover -s tests -p 'test_workbench_model.py' -v
       - name: Crear esquema y cargar datos de prueba
         run: |
           mysql -h 127.0.0.1 -uroot < database/01_schema.sql
