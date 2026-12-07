@@ -52,11 +52,11 @@ Consultar también [contrato de 19 rutas HTTP](docs/06-api/endpoints.md) y [prue
 - [Informe final](docs/informe-final/Informe_ObservaCiudad.md) (Markdown editable, con espacios para nombres y evidencias).
 - [Ocho consultas de álgebra relacional](docs/03-logico/algebra-relacional.md), correspondencia con SQL.
 - [Tres vistas arquitectónicas](docs/05-arquitectura/vistas-arquitectonicas.md), diagramas Mermaid.
-- [Modelo físico y pasos para incorporar .mwb](docs/04-fisico/implementacion.md).
+- [Modelo físico](docs/04-fisico/implementacion.md), [diagrama EER PNG](docs/04-fisico/diagrama%20ERR.png) y [archivo Workbench `.mwb`](docs/04-fisico/diagramERR.mwb).
 
 ## Cierre antes de entregar
-- Incorporar **archivo `.mwb` real** y exportación EER en `docs/04-fisico/`, comparar con el DDL.
-- Revisar los diagramas Mermaid, las convenciones de álgebra relacional del docente y completar nombres/evidencias del informe.
-- Corroborar que la información de `docs/informe-final/Informe_ObservaCiudad.md` coincide con la versión final del repositorio y la fecha vigente de entrega.
+- Verificar que la prueba automática de consistencia Workbench/DDL quede aprobada en GitHub Actions.
+- Revisar diagramas Mermaid, convenciones de álgebra relacional del docente y anexar evidencias de Swagger/historial si se solicitan.
+- El informe ya identifica a los dos integrantes y la fecha de entrega comunicada por el equipo; exportar a PDF y revisar presentación final si la entrega exige un único documento.
 
 Consultar `docs/05-arquitectura/auditoria-rubrica.md` y `docs/05-arquitectura/roles-y-logica.md`.
