@@ -32,7 +32,7 @@ SELECT i.id_incidente,i.titulo,COUNT(ri.id_reporte) reportes FROM incidente i
 LEFT JOIN reporte_incidente ri ON ri.id_incidente=i.id_incidente
 GROUP BY i.id_incidente,i.titulo ORDER BY reportes DESC;
 
--- Q4. Ciudadanos que más reportan (JOIN, agregado)
+-- Q4. Usuarios que más reportan, de cualquier perfil (JOIN, agregado)
 SELECT us.id_usuario,us.nombre,COUNT(r.id_reporte) reportes FROM usuario us
 LEFT JOIN reporte r ON r.id_usuario=us.id_usuario
 GROUP BY us.id_usuario,us.nombre ORDER BY reportes DESC;
@@ -52,7 +52,7 @@ SELECT r.id_reporte,COUNT(*) incidentes FROM reporte r
 JOIN reporte_incidente ri ON ri.id_reporte=r.id_reporte
 GROUP BY r.id_reporte HAVING COUNT(*)>1;
 
--- Q8. Incidentes sin evidencia fotográfica asociada (NOT EXISTS)
+-- Q8. Incidentes sin evidencia asociada de ningún tipo (NOT EXISTS)
 SELECT i.id_incidente,i.titulo FROM incidente i WHERE NOT EXISTS (
  SELECT 1 FROM reporte_incidente ri JOIN evidencia ev ON ev.id_reporte=ri.id_reporte
  WHERE ri.id_incidente=i.id_incidente);
