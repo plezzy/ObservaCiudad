@@ -20,13 +20,13 @@ Fecha de revisión documental: 2026-12-06.
 
 ## Entregables documentales
 - Introducción y negocio: borrador de requisitos, falta informe formal.
-- Modelo relacional en Workbench: faltan archivo MWB/diagrama.
+- Modelo relacional en Workbench: el equipo indica que el MWB fue generado, pero todavía **no está incorporado ni revisado** en el repositorio.
 - Matriz perfiles/roles: elaborada en `roles-y-logica.md`, resta validar permisos reales.
-- Álgebra relacional: pendiente.
+- Álgebra relacional: ocho expresiones redactadas en `docs/03-logico/algebra-relacional.md`; convención extendida pendiente de aprobación del docente.
 - Consultas SQL: 8 redactadas.
-- Vistas/índices/funciones/triggers/procedimientos: código redactado y explicación inicial.
-- Vistas arquitectónicas: descomposición, componentes/conectores, modelado: pendientes.
-- Conclusiones: pendientes.
+- Vistas/índices/funciones/triggers/procedimientos: código y explicaciones desarrolladas en `docs/informe-final/Informe_ObservaCiudad.md`.
+- Vistas arquitectónicas: descomposición, componentes/conectores y modelado disponibles en Mermaid en `docs/05-arquitectura/vistas-arquitectonicas.md`; pendiente revisión visual y exportación a imágenes si se requieren.
+- Conclusiones: redactadas en `docs/informe-final/Informe_ObservaCiudad.md`, pendiente revisión del equipo.
 - Backend ORM + README: implementado, con 19 rutas y `docs/GUIA_LOCAL.md`. Faltan pruebas locales en Windows y reforzar seguridad antes de uso fuera de demo.
 
 ## Secuencia seguida
@@ -38,7 +38,8 @@ Fecha de revisión documental: 2026-12-06.
 6. Vistas, índices y consultas SQL.
 7. Procedimientos, funciones, triggers, roles y pruebas SQL **ejecutadas en CI MySQL 8**.
 8. Backend FastAPI + ORM y 19 rutas: probado sobre MySQL 8 efímero en CI (ejecución `47684680926`, 7/7 pruebas HTTP).
-9. Pendientes: pruebas locales/seguridad más exhaustivas, modelos Workbench, álgebra relacional, arquitectura y sustentación.
+9. Álgebra relacional, tres vistas arquitectónicas e informe consolidados como archivos Markdown versionados.
+10. Pendientes: incorporar/revisar EER MWB, evidencias locales, verificar convenciones del docente y preparar entrega/sustentación.
 
 ## Riesgos críticos
 1. **Ejecución acotada:** la suite pasó en contenedor MySQL 8 de GitHub Actions, pero no demuestra compatibilidad en todas las instalaciones ni cubre concurrencia o penetración.
@@ -46,4 +47,4 @@ Fecha de revisión documental: 2026-12-06.
 3. **Integridad de estado:** solo las rutinas mantienen historial atómico; los roles no reciben UPDATE directo de incidente, pero una cuenta privilegiada podría saltarse esa restricción.
 4. **Datos:** las asociaciones N:M entre zonas distintas requieren control de calidad y moderación.
 5. **Rúbrica:** ORM Python y 19 rutas HTTP entregadas; documentación arquitectónica formal y modelo Workbench aún pendientes.
-6. El sílabo menciona grupos de 3–4 integrantes y semana del 7 de diciembre como entrega. Confirmar la excepción de dos personas y la hora efectiva.
+6. El sílabo menciona grupos de 3–4 integrantes. El equipo informa que trabaja con dos integrantes y que **la fecha del sílabo no está actualizada**; confirmar los acuerdos con el profesor y consignar la fecha vigente en el informe.
