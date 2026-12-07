@@ -48,10 +48,15 @@ Consultar [Guía local para Ubuntu (Bash), MySQL Workbench y Windows](docs/GUIA_
 
 Consultar también [contrato de 19 rutas HTTP](docs/06-api/endpoints.md) y [pruebas funcionales desde Swagger](docs/06-api/pruebas-swagger.md), con recorridos por rol y verificación SQL.
 
-## Entregables aún pendientes
-- Validar el esquema, objetos y pruebas en un MySQL real.
-- Modelo EER en MySQL Workbench y consulta de álgebra relacional.
-- Generar artefacto editable del modelo relacional EER en Workbench y comprobar instalación local en Ubuntu/Windows.
-- Tres vistas arquitectónicas y documento final.
+## Entrega académica
+- [Informe final](docs/informe-final/Informe_ObservaCiudad.md) (Markdown editable, con espacios para nombres y evidencias).
+- [Ocho consultas de álgebra relacional](docs/03-logico/algebra-relacional.md), correspondencia con SQL.
+- [Tres vistas arquitectónicas](docs/05-arquitectura/vistas-arquitectonicas.md), diagramas Mermaid.
+- [Modelo físico y pasos para incorporar .mwb](docs/04-fisico/implementacion.md).
+
+## Cierre antes de entregar
+- Incorporar **archivo `.mwb` real** y exportación EER en `docs/04-fisico/`, comparar con el DDL.
+- Revisar los diagramas Mermaid, las convenciones de álgebra relacional del docente y completar nombres/evidencias del informe.
+- Corroborar que la información de `docs/informe-final/Informe_ObservaCiudad.md` coincide con la versión final del repositorio y la fecha vigente de entrega.
 
 Consultar `docs/05-arquitectura/auditoria-rubrica.md` y `docs/05-arquitectura/roles-y-logica.md`.
