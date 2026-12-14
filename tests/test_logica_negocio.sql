@@ -12,6 +12,9 @@ BEGIN
   DECLARE v_historial_antes INT DEFAULT 0;
   DECLARE v_error BOOL DEFAULT FALSE;
   DECLARE v_estado INT DEFAULT 0;
+  DECLARE v_hist3 INT DEFAULT 0;
+  DECLARE v_id_incidente INT UNSIGNED DEFAULT NULL;
+  DECLARE v_inc_antes INT DEFAULT 0;
 
   -- Dos funciones sobre datos semilla.
   IF fn_total_reportes_incidente(1) <> 2 THEN
@@ -99,15 +102,48 @@ BEGIN
   IF v_id_seguimiento IS NULL THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Fallo procedimiento seguimiento';
   END IF;
+  SELECT COUNT(*) INTO v_hist3 FROM historial_estado WHERE id_incidente=3;
   CALL sp_cambiar_estado_incidente(3,3,9,'Inicio del seguimiento');
   CALL sp_cambiar_estado_incidente(3,4,9,'Solucion confirmada');
   IF (SELECT id_estado FROM incidente WHERE id_incidente=3)<>4 OR
-     (SELECT COUNT(*) FROM historial_estado WHERE id_incidente=3)<>2 OR
+     (SELECT COUNT(*) FROM historial_estado WHERE id_incidente=3)<>v_hist3+2 OR
      (SELECT fecha_cierre FROM incidente WHERE id_incidente=3) IS NULL THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Fallo cambio estado/historial';
   END IF;
 
-  SELECT 'OK: funciones, 2 triggers, 3 procedimientos y casos transaccionales' AS resultado;
+  -- Procedimiento transaccional 4: alta de incidente + historial + asociación.
+  CALL sp_crear_incidente('Incidente de prueba','Creado por la suite',1,1,9,1,v_id_incidente);
+  IF v_id_incidente IS NULL OR
+     (SELECT id_estado FROM incidente WHERE id_incidente=v_id_incidente)<>1 OR
+     (SELECT COUNT(*) FROM historial_estado WHERE id_incidente=v_id_incidente AND id_estado_anterior IS NULL)<>1 OR
+     (SELECT COUNT(*) FROM reporte_incidente WHERE id_incidente=v_id_incidente AND id_reporte=1)<>1 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Fallo alta atomica de incidente';
+  END IF;
+
+  -- Procedimiento 4: reporte inexistente revierte incidente e historial.
+  SELECT COUNT(*) INTO v_inc_antes FROM incidente;
+  SELECT COUNT(*) INTO v_historial_antes FROM historial_estado;
+  SET v_error=FALSE;
+  BEGIN
+    DECLARE CONTINUE HANDLER FOR SQLEXCEPTION SET v_error=TRUE;
+    CALL sp_crear_incidente('Debe revertirse','Reporte inexistente',1,1,9,999999,v_id_incidente);
+  END;
+  IF NOT v_error OR (SELECT COUNT(*) FROM incidente)<>v_inc_antes OR
+     (SELECT COUNT(*) FROM historial_estado)<>v_historial_antes THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Fallo rollback de incidente';
+  END IF;
+
+  -- Procedimiento 4: un ciudadano no puede crear incidentes.
+  SET v_error=FALSE;
+  BEGIN
+    DECLARE CONTINUE HANDLER FOR SQLEXCEPTION SET v_error=TRUE;
+    CALL sp_crear_incidente('No autorizado','Ciudadano',1,1,1,NULL,v_id_incidente);
+  END;
+  IF NOT v_error THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Fallo permiso alta incidente';
+  END IF;
+
+  SELECT 'OK: funciones, 2 triggers, 4 procedimientos y casos transaccionales' AS resultado;
 END$$
 DELIMITER ;
 CALL test_logica_negocio();
