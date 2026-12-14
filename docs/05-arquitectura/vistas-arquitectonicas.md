@@ -1,6 +1,6 @@
 # Vistas arquitectónicas — ObservaCiudad
 
-Estas tres vistas representan el diseño **implementado**. Las imágenes usadas en el informe se generan con Graphviz desde `diagramas/*.dot` (`dot -Tpng -Gdpi=150 archivo.dot -o archivo.png`); los bloques Mermaid se conservan como versión navegable en GitHub.
+Estas tres vistas representan el diseño **implementado**. Las imágenes usadas en el informe se generan con Graphviz desde `diagramas/*.dot` (`dot -Tpng -Gdpi=150 archivo.dot -o archivo.png`; la de descomposición, como se indica en su sección); los bloques Mermaid se conservan como versión navegable en GitHub.
 
 | Vista | Imagen |
 |---|---|
@@ -9,37 +9,34 @@ Estas tres vistas representan el diseño **implementado**. Las imágenes usadas 
 | Modelado | [modelado.png](diagramas/modelado.png) |
 
 ## 1. Vista de descomposición
-¿Cómo se divide el sistema en responsabilidades?
+¿Qué hace el sistema y cómo se agrupan sus funcionalidades?
 
-```mermaid
-flowchart TB
-  SYS["ObservaCiudad"]
-  SYS --> DOC["Documentación"]
-  SYS --> API["Backend FastAPI"]
-  SYS --> DB["Base de datos MySQL"]
-  SYS --> TEST["Pruebas"]
+![Vista de descomposición](diagramas/descomposicion.png)
 
-  DOC --> ER["Modelos ER / lógico / físico"]
-  DOC --> ARCH["Arquitectura y rúbrica"]
-  DOC --> GUIDE["Guía local y Swagger"]
+Sigue las convenciones del curso: **sistema de información** (amarillo) → **módulos** (verde) → **submódulos** (rojo) → **funcionalidades** (morado). Se genera con `twopi -Tpng -Gdpi=110 diagramas/descomposicion.dot -o /tmp/arbol.png` y `python3 diagramas/componer_descomposicion.py /tmp/arbol.png diagramas/descomposicion.png`, que añade el título, las convenciones y los nombres.
 
-  API --> END["app/main.py • 21 rutas"]
-  API --> AUTH["app/security.py • HTTP Basic local"]
-  API --> ORM["app/models.py • ORM SQLAlchemy"]
-  API --> CON["app/db.py • conexión y CALL"]
+Cada funcionalidad corresponde a algo implementado:
 
-  DB --> SCHEMA["01_schema.sql • tablas, FK e índices"]
-  DB --> DATA["02_datos.sql • semillas"]
-  DB --> QUERY["03_vistas_consultas.sql"]
-  DB --> ROUT["04_funciones, 05_triggers, 06_procedimientos"]
-  DB --> ROLES["07_roles_permisos.sql"]
+| Módulo | Submódulo | Funcionalidad | Implementación |
+|---|---|---|---|
+| Usuarios y acceso | Autenticación | Iniciar sesión | HTTP Basic (`security.py`) |
+| | | Validar perfil | `only(...)` en cada ruta; `usuario.perfil` en procedimientos y triggers |
+| | Usuarios | Listar usuarios / Consultar usuario | `GET /usuarios`, `GET /usuarios/{id}` |
+| Reportes ciudadanos | Reportes | Registrar reporte / Asociar reporte a incidente | `POST /reportes` → `sp_registrar_reporte` |
+| | | Listar reportes / Consultar reporte | `GET /reportes`, `GET /reportes/{id}` |
+| Gestión de incidentes | Incidentes | Crear incidente | `POST /incidentes` → `sp_crear_incidente` |
+| | | Listar / Consultar incidente | `GET /incidentes`, `GET /incidentes/{id}` |
+| | Ciclo de vida | Cambiar estado | `POST /incidentes/{id}/estado` → `sp_cambiar_estado_incidente` |
+| | | Consultar historial | `GET /incidentes/{id}/historial` |
+| | Seguimiento | Registrar seguimiento | `POST /incidentes/{id}/seguimientos` → `sp_registrar_seguimiento` |
+| Catálogos | Categorías | Listar / Crear / Actualizar / Eliminar | `GET`, `POST`, `PATCH`, `DELETE /categorias` |
+| Indicadores | Por incidente | Contar reportes / Calcular días abierto | `fn_total_reportes_incidente`, `fn_dias_abierto_incidente` |
+| | Resúmenes | Incidentes por categoría / Pendientes por zona / Incidentes con reportes | `vw_resumen_por_categoria`, `vw_pendientes_por_zona`, `vw_incidentes_con_reportes` |
 
-  TEST --> SQL["tests/test_logica_negocio.sql"]
-  TEST --> HTTP["tests/test_api.py"]
-  TEST --> CI["GitHub Actions • MySQL 8"]
-```
+Las ubicaciones, los estados y las evidencias existen en la base de datos (semillas y permisos del administrador) pero no tienen funcionalidades propias en la API; por eso no aparecen como ramas.
 
-**Responsabilidades:** la API recibe solicitudes, valida sus entradas y perfil HTTP, consulta por ORM o consume objetos SQL. La base garantiza integridad, reglas transaccionales y permisos. El frontend específico no existe; Swagger ofrece una interfaz de prueba, no una interfaz ciudadana de producción.
+### Estructura del repositorio (complementaria)
+La organización técnica del código (documentación, backend, base de datos y pruebas) se mantiene en [estructura-repositorio.png](diagramas/estructura-repositorio.png). No sustituye la vista de descomposición: muestra cómo está construido el sistema, no qué hace.
 
 ## 2. Vista de componentes y conectores
 ¿Cómo se comunican las piezas al ejecutar una operación?

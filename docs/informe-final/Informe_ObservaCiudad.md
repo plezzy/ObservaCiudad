@@ -618,9 +618,11 @@ DELIMITER ;
 
 ## A. Vista de descomposición
 
-Las vistas siguen el enfoque de [6]. La de descomposición (Fig. 2) divide el sistema en cuatro módulos y sus responsabilidades. La base de datos concentra la integridad, las reglas y los permisos. El backend autentica, valida la forma de las entradas y traduce las peticiones HTTP en consultas ORM o llamadas a rutinas. La documentación y las pruebas acompañan cada módulo.
+Las vistas siguen el enfoque de [6]. La vista de descomposición (Fig. 2) muestra qué hace el sistema y cómo se agrupan sus funcionalidades. Sigue las convenciones del curso: el sistema de información (ObservaCiudad) se divide en cinco módulos funcionales (Usuarios y acceso, Reportes ciudadanos, Gestión de incidentes, Catálogos e Indicadores), estos en nueve submódulos y estos en 23 funcionalidades.
 
-![Fig. 2. Vista de descomposición.](<../../docs/05-arquitectura/diagramas/descomposicion.png>)
+Cada funcionalidad está implementada: las de consulta y CRUD corresponden a rutas HTTP con el ORM (Tabla X); registrar reporte, crear incidente, cambiar estado y registrar seguimiento se apoyan en los procedimientos almacenados (Tabla VII); y los indicadores, en las funciones y las vistas de la base de datos (Tablas VIII y III). Las ubicaciones, los estados y las evidencias se gestionan directamente en la base de datos, por lo que no aparecen como funcionalidades de la API.
+
+![Fig. 2. Vista de descomposición: sistema de información, módulos, submódulos y funcionalidades.](<../../docs/05-arquitectura/diagramas/descomposicion.png>)
 
 ## B. Vista de componentes y conectores
 

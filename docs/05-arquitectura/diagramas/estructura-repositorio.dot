@@ -1,0 +1,18 @@
+// Estructura técnica del repositorio (complementaria; no es la vista de descomposición).
+digraph G {
+  rankdir=LR; nodesep=0.12; ranksep=0.7;
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, fillcolor="#eef3f8", color="#5b7a99"];
+  edge [color="#5b7a99", arrowsize=0.7];
+  SYS [label="ObservaCiudad", fillcolor="#2f4f6f", fontcolor="white", fontsize=13];
+  DOC [label="Documentación", fillcolor="#dbe6f0"]; API [label="Backend FastAPI", fillcolor="#dbe6f0"];
+  DB  [label="Base de datos MySQL 8", fillcolor="#dbe6f0"]; TEST [label="Pruebas", fillcolor="#dbe6f0"];
+  SYS -> {DOC API DB TEST};
+  DOC -> {d1 d2 d3};
+  d1 [label="Modelos ER / lógico /\nfísico (Workbench)"]; d2 [label="Arquitectura,\nroles y rúbrica"]; d3 [label="Informe, guía local\ny Swagger"];
+  API -> {a1 a2 a3 a4};
+  a1 [label="main.py\n21 rutas HTTP"]; a2 [label="security.py\nHTTP Basic + perfiles"]; a3 [label="models.py\nORM SQLAlchemy"]; a4 [label="db.py\nsesión y CALL"];
+  DB -> {b0 b1 b2 b3 b4 b5};
+  b0 [label="00_reset /\ninstalar.sh"]; b1 [label="01_schema\ntablas, FK, índices"]; b2 [label="02_datos\nsemillas"]; b3 [label="03 vistas y\nconsultas"]; b4 [label="04-06 funciones,\ntriggers, procedimientos"]; b5 [label="07 roles\ny permisos"];
+  TEST -> {t1 t2 t3 t4};
+  t1 [label="test_logica_negocio.sql"]; t2 [label="test_api.py"]; t3 [label="test_roles_permisos.sh"]; t4 [label="GitHub Actions\nMySQL 8"];
+}
