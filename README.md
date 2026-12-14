@@ -40,6 +40,8 @@ mysql -u root -p < tests/test_logica_negocio.sql
 
 `01_schema.sql` falla si las tablas ya existen y `02_datos.sql` no es idempotente: para repetir la instalación ejecutar antes `00_reset.sql`. Las pruebas alteran datos de la semilla; ejecutarlas **solo en un esquema recién creado y desechable**.
 
+Demostración paso a paso para la sustentación en MySQL Workbench: `database/demo_sustentacion.sql` (ejecutar por bloques con Ctrl+Shift+Enter; algunos bloques fallan a propósito para mostrar triggers y ROLLBACK).
+
 Prueba de la matriz de roles (desbloquea temporalmente las tres cuentas y las vuelve a bloquear): `MYSQL_PWD=<clave_root> bash tests/test_roles_permisos.sh`.
 
 ## Módulos de negocio
