@@ -1,7 +1,7 @@
 name: Validacion SQL MySQL 8
 on:
   push:
-    branches: [master, feature/logica-negocio-sql, feature/backend-fastapi-orm, chore/cierre-auditoria-final]
+    branches: [master, cierre/entrega-final]
   pull_request:
 
 jobs:
@@ -29,6 +29,7 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_workbench_model.py' -v
       - name: Crear esquema y cargar datos de prueba
         run: |
+          mysql -h 127.0.0.1 -uroot < database/00_reset.sql
           mysql -h 127.0.0.1 -uroot < database/01_schema.sql
           mysql -h 127.0.0.1 -uroot < database/02_datos.sql
           mysql -h 127.0.0.1 -uroot < database/03_vistas_consultas.sql
@@ -42,7 +43,9 @@ jobs:
             (SELECT COUNT(*) FROM observaciudad.reporte)>=10 AND
             (SELECT COUNT(*) FROM observaciudad.evidencia)>=10 AND
             (SELECT COUNT(*) FROM observaciudad.seguimiento)>=10 AND
-            (SELECT COUNT(*) FROM observaciudad.reporte_incidente)>=10,1,0);" | grep -qx 1
+            (SELECT COUNT(*) FROM observaciudad.reporte_incidente)>=10 AND
+            (SELECT COUNT(*) FROM observaciudad.historial_estado)>=10 AND
+            (SELECT COUNT(*) FROM observaciudad.categoria)>=10,1,0);" | grep -qx 1
           mysql -h 127.0.0.1 -uroot -N -e "
           SELECT COUNT(DISTINCT INDEX_NAME)
           FROM information_schema.STATISTICS
@@ -63,7 +66,7 @@ jobs:
           mysql -h 127.0.0.1 -uroot -N -e "
           SELECT COUNT(*) FROM information_schema.VIEWS WHERE TABLE_SCHEMA='observaciudad';" | grep -qx 3
           mysql -h 127.0.0.1 -uroot -N -e "
-          SELECT COUNT(*) FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA='observaciudad' AND ROUTINE_TYPE='PROCEDURE';" | grep -qx 3
+          SELECT COUNT(*) FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA='observaciudad' AND ROUTINE_TYPE='PROCEDURE';" | grep -qx 4
           mysql -h 127.0.0.1 -uroot -N -e "
           SELECT COUNT(*) FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA='observaciudad' AND ROUTINE_TYPE='FUNCTION';" | grep -qx 2
           mysql -h 127.0.0.1 -uroot -N -e "
