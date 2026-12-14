@@ -1,174 +1,665 @@
 # Informe final de proyecto — ObservaCiudad
+**Observatorio comunitario de incidentes urbanos**  
 **Bases de Datos, Universidad Nacional de Colombia — 2026-II**  
 **Profesor:** David Julián Bustos Cortés  
-**Integrantes:** Juan Pablo Sánchez Ibáñez y William Daniel Bonilla Arias
-**Fecha de entrega:** Lunes 14 de diciembre de 2026 
+**Integrantes:** Juan Pablo Sánchez Ibáñez y William Daniel Bonilla Arias  
+**Fecha de entrega:** lunes 14 de diciembre de 2026  
+**Versión PDF/Word:** `Informe_ObservaCiudad.pdf` y `Informe_ObservaCiudad.docx` en esta misma carpeta.
 
-> Documento técnico en Markdown, listo para revisión y exportación. Los integrantes y la fecha corresponden a los datos actualizados por el equipo. El modelo EER editable y su imagen ya están versionados; las capturas de la demostración HTTP siguen pendientes de anexarse si se solicitan.
+**Repositorio:** <https://github.com/plezzy/ObservaCiudad> — scripts en `database/`, backend en `backend/`, pruebas en `tests/`.
 
-## 1. Introducción
-La gestión de problemas urbanos puede verse afectada cuando observaciones ciudadanas sobre una misma situación se registran de manera aislada. La repetición de reportes, la falta de trazabilidad del estado y la dificultad para consultar patrones por territorio son problemas de organización de información. ObservaCiudad propone una base de datos relacional para registrar reportes, vincularlos con incidentes urbanos y consultar su seguimiento de manera estructurada.
+# 1. Introducción
 
-El énfasis del proyecto es aplicar diseño conceptual, relacional y físico, normalización, álgebra relacional, SQL y programación de base de datos. Se construyó una API en Python con FastAPI y SQLAlchemy para consultar datos y consumir la lógica del negocio almacenada en MySQL.
+En una ciudad, una misma situación —un hueco en la vía, una luminaria apagada, basuras acumuladas— suele ser reportada por varias personas en momentos distintos. Cuando esos reportes se registran de forma aislada, aparecen duplicados, se pierde la trazabilidad del estado de cada problema y resulta difícil identificar patrones por territorio o por tipo de daño.
 
-Los datos sembrados son **ficticios**; ObservaCiudad es un prototipo académico y no sustituye canales oficiales de atención.
+ObservaCiudad es una base de datos relacional que organiza esa información: registra los reportes ciudadanos, los agrupa en incidentes urbanos, controla el ciclo de vida de cada incidente y conserva un historial auditable de sus cambios. Siguiendo el enfoque del curso, **la lógica del negocio vive en la base de datos** (procedimientos almacenados, funciones, triggers y vistas en MySQL 8) y un backend en **Python con FastAPI y el ORM SQLAlchemy** la expone mediante **21 rutas HTTP**, sin duplicar reglas.
 
-## 2. Descripción del negocio
-**Dominio:** observatorio comunitario de situaciones urbanas: daños en vías, andenes, alumbrado, residuos y parques. **Usuarios:** ciudadano, moderador y administrador.
+El documento presenta el negocio, el modelo relacional en MySQL Workbench, la matriz de roles y permisos, las consultas en álgebra relacional y en SQL, los objetos de la base de datos, las vistas arquitectónicas y las conclusiones. Todos los datos son ficticios; el sistema es un prototipo académico y no sustituye los canales oficiales de atención.
 
-Un **reporte** es la observación de una persona sobre una situación en cierta ubicación. Un **incidente** representa el problema urbano que puede estar respaldado por uno o varios reportes. Un mismo reporte puede relacionarse con varios incidentes; por eso existe la relación muchos a muchos `reporte_incidente`. Las evidencias se referencian mediante URI; la categoría, la ubicación y el estado de cada incidente se almacenan mediante relaciones normalizadas.
+# 2. Descripción del negocio
 
-**Procesos principales:** registro de reporte y asociación a incidente; creación de seguimientos por moderación; transición ordenada de estados; consultas por categoría, localidad, usuario e incidentes con reportes; indicadores por vistas y funciones.
+**Dominio.** Observatorio comunitario de situaciones urbanas en Bogotá: daños en vías y andenes, alumbrado, residuos, parques, señalización, arbolado, drenaje, ciclorrutas y ruido.
 
-**Reglas importantes:** los reportes requieren usuario activo; los seguimientos requieren moderador o administrador activo; las transiciones permitidas son `PENDIENTE → VERIFICADO → EN_SEGUIMIENTO → RESUELTO`; para resolver se exige un seguimiento verificado. Las actualizaciones de estado e inserción de historial se hacen en una sola transacción.
+**Actores.**
 
-Los requisitos y el alcance están detallados en `docs/01-requisitos/requerimientos.md`.
+- **Ciudadano:** registra reportes sobre lo que observa, con su ubicación y evidencias (URI de fotografías u otros archivos).
+- **Moderador:** consolida reportes en incidentes, registra seguimientos de verificación y cambia el estado de los incidentes.
+- **Administrador:** mantiene los catálogos (categorías y ubicaciones), consulta usuarios y puede ejercer las funciones de moderación.
 
-## 3. Diseño conceptual, lógico y físico
-### 3.1 Diseño conceptual
-La representación inicial del dominio está en `docs/02-conceptual/modelo-er.md`. Entidades: `usuario`, `reporte`, `incidente`, `reporte_incidente`, `categoria`, `ubicacion`, `estado`, `evidencia`, `seguimiento` e `historial_estado`.
+**Conceptos clave.** Un **reporte** es la observación de una persona en una ubicación. Un **incidente** es el problema urbano que puede estar respaldado por uno o varios reportes; a su vez, un mismo reporte puede describir varios incidentes cercanos. Por eso la relación reporte–incidente es **muchos a muchos** y se materializa en la tabla `reporte_incidente`.
 
-Las cardinalidades relevantes son:
-- `usuario` 1:N `reporte`;
-- `reporte` N:M `incidente` (materializada con `reporte_incidente`);
-- `incidente` N:1 `categoria`, `ubicacion`, `estado`;
-- `incidente` 1:N `seguimiento`, `historial_estado`;
-- `reporte` 1:N `evidencia`.
+**Procesos principales.**
 
-### 3.2 Transformación al modelo relacional
-El esquema completo, las PK/FK y dependencias funcionales están en `docs/03-logico/modelo-relacional.md`. Para las relaciones 1:N se incorporaron FK en la tabla del lado N. Para la relación N:M se creó `reporte_incidente(id_reporte, id_incidente, fecha_asociacion)`, cuya PK compuesta impide duplicación del par.
+1. Registro de un reporte y su asociación a un incidente, en una sola transacción.
+2. Alta de un incidente en estado PENDIENTE, con su primer registro de historial y la asociación opcional a un reporte.
+3. Seguimiento del incidente por parte de la moderación (observaciones verificadas o no).
+4. Cambio de estado con registro automático e indivisible en el historial.
+5. Indicadores: incidentes por categoría, pendientes por zona, reportes por incidente y días abierto.
 
-### 3.3 Normalización
-**1FN:** atributos atómicos y ausencia de grupos repetitivos en una columna; múltiples reportes asociados mediante tabla puente.  
-**2FN:** los atributos no clave dependen de la clave completa; la tabla puente posee `fecha_asociacion` dependiente del par.  
-**3FN:** categorías y estados se representan en tablas separadas, evitando repetir sus nombres por incidente. La revisión detallada de dependencias se presenta en `docs/03-logico/modelo-relacional.md`. Es un diseño normalizado según las reglas actuales, no una prueba formal exhaustiva de todas las dependencias posibles del dominio.
+**Reglas de negocio.**
 
-### 3.4 Implementación física y Workbench
-Motor **MySQL 8**, tablas **InnoDB**, cadenas **utf8mb4**, claves, FKs, restricciones `CHECK`, índices y PK compuesta. El esquema reproducible es `database/01_schema.sql`. Se implementaron **10 tablas**. El equipo incorporó el modelo editable [diagramERR.mwb](../04-fisico/diagramERR.mwb) y la imagen [diagrama ERR.png](../04-fisico/diagrama%20ERR.png). La imagen fue inspeccionada y presenta las 10 tablas y las 3 vistas. La verificación automática estructural del archivo Workbench contra los nombres de tablas del DDL está en `tests/test_workbench_model.py`; la ejecución de CI debe confirmar su resultado.
+- Solo usuarios **activos** pueden reportar; la descripción es obligatoria.
+- Solo **moderadores o administradores activos** pueden registrar seguimientos, crear incidentes y cambiar estados.
+- Las transiciones válidas son únicamente `PENDIENTE → VERIFICADO → EN_SEGUIMIENTO → RESUELTO`.
+- Para pasar a RESUELTO debe existir al menos un seguimiento **verificado**; al resolver se registra `fecha_cierre`.
+- Todo cambio de estado deja un registro en `historial_estado` (estado anterior, nuevo, responsable, fecha y motivo).
 
-## 4. Matriz de perfiles, roles y permisos
-Existen dos planos diferenciados: el perfil del usuario de negocio en `usuario.perfil` y los **roles del gestor MySQL**, implementados en `database/07_roles_permisos.sql`.
+# 3. Modelo relacional en Workbench
 
-| Facultad | Ciudadano | Moderador | Administrador |
-|---|:---:|:---:|:---:|
-| Consultar vistas públicas de indicadores | Sí | Sí | Sí |
-| Crear reporte mediante procedimiento | Sí | Sí | Sí |
-| Registrar seguimiento | No | Sí | Sí |
-| Cambiar estado e insertar historial | No | Sí | Sí |
-| Consultar reportes/incidentes directamente en MySQL | No | Sí | Sí |
-| Actualizar catálogos de categoría/ubicación | No | No | Sí |
+El modelo se construyó en MySQL Workbench (`docs/04-fisico/diagramERR.mwb`) y coincide con el script `database/01_schema.sql`; una prueba automática (`tests/test_workbench_model.py`) compara las tablas y vistas del archivo `.mwb` con el DDL.
 
-Se crean `rol_ciudadano`, `rol_moderador`, `rol_administrador` y tres cuentas locales SQL con roles asignados, **bloqueadas por defecto** hasta que un administrador establezca credenciales. La autenticación HTTP Basic de demostración en `backend/app/security.py` es independiente de esos usuarios SQL; la aplicación conecta mediante `DATABASE_URL`. Limitación: no se debe publicar este prototipo sin reforzar la seguridad y vincular identidades a registros reales.
+![Modelo EER de ObservaCiudad en MySQL Workbench](<../../docs/04-fisico/diagrama ERR.png>)
 
-## 5. Consultas en álgebra relacional
-Se redactaron **ocho** expresiones en álgebra relacional extendida que corresponden uno a uno a las ocho consultas SQL. Incluyen proyección, selección, producto-combinación por condición, outer join, agrupación, ordenación y anti-semijoin. Se encuentran en `docs/03-logico/algebra-relacional.md`.
+**Tablas (10).**
 
-**Ejemplo de la Q5 — pendientes por ubicación:**
+| Tabla | Clave primaria | Claves foráneas | Descripción |
+|----------------|----------------------|--------------------------|------------------------------------|
+| `usuario` | id_usuario | — | Personas y su perfil (CIUDADANO, MODERADOR, ADMINISTRADOR) |
+| `categoria` | id_categoria | — | Catálogo de tipos de incidente |
+| `ubicacion` | id_ubicacion | — | Localidad, barrio, referencia y coordenadas |
+| `estado` | id_estado | — | Catálogo del ciclo de vida |
+| `incidente` | id_incidente | categoria, ubicacion, estado | Problema urbano consolidado |
+| `reporte` | id_reporte | usuario, ubicacion | Observación ciudadana |
+| `reporte_incidente` | (id_reporte, id_incidente) | reporte, incidente | **Relación N:M** con fecha de asociación |
+| `evidencia` | id_evidencia | reporte | Archivos de soporte de un reporte |
+| `seguimiento` | id_seguimiento | incidente, usuario | Observaciones de moderación |
+| `historial_estado` | id_historial | incidente, estado (×2), usuario | Auditoría de cambios de estado |
+
+**Cardinalidades.** `usuario` 1:N `reporte`, `seguimiento` e `historial_estado`; `reporte` N:M `incidente` mediante `reporte_incidente`; `incidente` N:1 `categoria`, `ubicacion` y `estado`; `incidente` 1:N `seguimiento` e `historial_estado`; `reporte` 1:N `evidencia`.
+
+**Restricciones de integridad.** Además de PK, FK y `UNIQUE` (correo de usuario, nombres de catálogos), se definieron `CHECK` sobre rangos de latitud y longitud, coherencia del par de coordenadas y `fecha_cierre ≥ fecha_creacion`. Al eliminar un reporte se eliminan en cascada sus evidencias y asociaciones.
+
+**Normalización.** El esquema está en **3FN**: los atributos son atómicos y no hay grupos repetitivos (1FN); en la única tabla con clave compuesta, `reporte_incidente`, el atributo `fecha_asociacion` depende del par completo (2FN); y categorías, estados y ubicaciones se separan en tablas propias para eliminar dependencias transitivas desde `incidente` (3FN).
+
+**Datos de prueba.** `database/02_datos.sql` carga 10 o más registros en cada tabla principal: 10 usuarios, 10 categorías, 10 ubicaciones, 10 incidentes, 12 reportes, 13 asociaciones N:M, 10 evidencias, 10 seguimientos y 16 registros de historial coherentes con el estado de cada incidente. El catálogo `estado` tiene 4 filas porque el ciclo de vida solo tiene cuatro estados.
+
+# 4. Matriz de perfiles (roles y permisos)
+
+Se definieron tres roles MySQL en `database/07_roles_permisos.sql`, cada uno asignado a una cuenta (`obs_ciudadano`, `obs_moderador` y `obs_administrador`, todas `@localhost`). Las cuentas se crean **bloqueadas** y sin contraseña en el repositorio; el administrador local les asigna una clave y las desbloquea.
+
+| Objeto / operación | Ciudadano | Moderador | Administrador |
+|--------------------------------------|:-------------------:|:-------------------:|:-------------------:|
+| SELECT en las 3 vistas | ✔ | ✔ | ✔ |
+| EXECUTE en las 2 funciones | ✔ | ✔ | ✔ |
+| SELECT categoria, estado, ubicacion | ✔ | ✔ | ✔ |
+| EXECUTE `sp_registrar_reporte` | ✔ | ✔ | ✔ |
+| SELECT reporte, incidente, seguimiento | ✘ | ✔ | ✔ |
+| SELECT historial_estado | ✘ | ✔ | ✔ |
+| EXECUTE `sp_registrar_seguimiento` | ✘ | ✔ | ✔ |
+| EXECUTE `sp_cambiar_estado_incidente` | ✘ | ✔ | ✔ |
+| EXECUTE `sp_crear_incidente` | ✘ | ✔ | ✔ |
+| SELECT usuario | ✘ | ✘ | ✔ |
+| INSERT / UPDATE categoria, ubicacion | ✘ | ✘ | ✔ |
+| UPDATE directo de `incidente` o DELETE de historial | ✘ | ✘ | ✘ |
+
+Ningún rol puede modificar el estado de un incidente directamente: solo a través de `sp_cambiar_estado_incidente`, que siempre escribe el historial. Así se protege la auditoría incluso frente al administrador.
+
+**Verificación.** El script `tests/test_roles_permisos.sh` desbloquea temporalmente las cuentas, comprueba 15 casos permitidos y denegados y vuelve a bloquearlas. Extracto de su ejecución sobre MySQL 8.0:
+
 ```text
-T1 = incidente ⋈_{incidente.id_estado = estado.id_estado} estado
-T2 = T1 ⋈_{incidente.id_ubicacion = ubicacion.id_ubicacion} ubicacion
-Q5 = π_{incidente.id_incidente, incidente.titulo, ubicacion.localidad, ubicacion.barrio}
-     (σ_{estado.nombre='PENDIENTE'}(T2))
+OK   [ciudadano] permitido: SELECT COUNT(*) FROM vw_resumen_por_categoria
+OK   [ciudadano] permitido: CALL sp_registrar_reporte(1,1,'Prueba de rol',1,@r)
+OK   [ciudadano] denegado: SELECT * FROM usuario
+OK   [ciudadano] denegado: UPDATE incidente SET id_estado=4 WHERE id_incidente=1
+OK   [ciudadano] denegado: CALL sp_cambiar_estado_incidente(1,2,9,'x')
+OK   [moderador] permitido: CALL sp_cambiar_estado_incidente(1,2,9,'Verificado...')
+OK   [moderador] denegado: INSERT INTO categoria(nombre) VALUES('No permitido')
+OK   [administrador] permitido: SELECT COUNT(*) FROM usuario
+OK   [administrador] denegado: UPDATE incidente SET id_estado=1 WHERE id_incidente=1
+OK   [administrador] denegado: DELETE FROM historial_estado
+OK: matriz de roles verificada
 ```
-Se deben verificar las convenciones de álgebra relacional que el profesor desea ver (clásica versus extendida o una sintaxis específica de ReLAX). Las expresiones están documentadas, pero no se afirma ejecución directa en ReLAX.
 
-## 6. Consultas SQL
-El archivo `database/03_vistas_consultas.sql` contiene ocho consultas:
-1. Número de incidentes por categoría (JOIN + agregación).
-2. Localidades con mayor número de incidentes (JOIN + agregación).
-3. Conteo de reportes asociados a cada incidente (LEFT JOIN + agregación).
-4. Conteo de reportes por usuario (LEFT JOIN + agregación).
-5. Incidentes pendientes y sus ubicaciones (JOIN).
-6. Seguimientos verificados y autor (JOIN).
-7. Reportes asociados a más de un incidente (JOIN + `HAVING`).
-8. Incidentes sin ninguna evidencia vinculada a reportes (`NOT EXISTS`).
+Los mensajes de MySQL en los casos denegados son, por ejemplo, `ERROR 1142: UPDATE command denied to user 'obs_ciudadano'@'localhost' for table 'incidente'` y `ERROR 1370: execute command denied ... for routine 'observaciudad.sp_cambiar_estado_incidente'`.
 
-Se supera el mínimo de **3 JOIN** y **2 agregaciones**. Nota de precisión: Q4, aunque comentada como “ciudadanos”, no filtra por perfil; Q8 no restringe el MIME a imágenes. Los comentarios del SQL deben corregirse si se exige semántica literal distinta.
+**Perfiles de la aplicación.** Además de los roles del gestor, la columna `usuario.perfil` define el perfil de negocio. El backend aplica la misma matriz en cada ruta HTTP (ver anexo A) y las rutinas vuelven a validar el perfil dentro de la base.
 
-## 7. Objetos implementados en la base
-### 7.1 Vistas (3)
-- `vw_incidentes_con_reportes`: categoría, estado y número de reportes asociados al incidente.
-- `vw_pendientes_por_zona`: incidentes pendientes agrupados por localidad y barrio.
-- `vw_resumen_por_categoria`: total de incidentes por categoría, incluidas categorías sin incidentes.
+# 5. Consultas en álgebra relacional
 
-### 7.2 Índices (3 explícitos)
-- `idx_ubicacion_zona(localidad,barrio)`: facilita filtros por área.
-- `idx_incidente_categoria_estado(id_categoria,id_estado)`: favorece filtros combinados de categoría y estado.
-- `idx_historial_incidente_fecha(id_incidente,fecha_cambio)`: favorece búsqueda del historial cronológico por incidente.
-Además de esos tres, MySQL crea los índices exigidos para PK/UNIQUE/FK. La justificación es por patrones de consulta; su eficacia real necesita `EXPLAIN` y métricas con volúmenes de datos representativos.
+Abreviaturas: `I`=incidente, `C`=categoria, `U`=ubicacion, `E`=estado, `R`=reporte, `RI`=reporte_incidente, `US`=usuario, `S`=seguimiento, `EV`=evidencia. Se usa álgebra relacional extendida: π (proyección), σ (selección), ⋈ (reunión con condición), ⟕ (reunión externa izquierda), γ (agrupación con agregación), τ (ordenación) y ▷ (anti-reunión). Cada expresión corresponde a la consulta SQL del mismo número en la sección 6.
 
-### 7.3 Procedimientos almacenados (3)
-- `sp_registrar_reporte`: inserta reporte y asociación N:M en una transacción; ante error ejecuta `ROLLBACK` y `RESIGNAL`.
-- `sp_cambiar_estado_incidente`: valida moderador, transición y verificación; actualiza estado e inserta historial en una transacción, con rollback.
-- `sp_registrar_seguimiento`: inserta seguimiento; su trigger valida al responsable.
+**Q1. Número de incidentes por categoría** (incluye categorías sin incidentes)
 
-Se cumplen **dos** procedimientos explícitamente transaccionales.
+<p>T1 ← C ⟕<sub>C.id_categoria = I.id_categoria</sub> I<br>
+T2 ← γ<sub>C.id_categoria, C.nombre; COUNT(I.id_incidente)→total</sub> (T1)<br>
+Q1 ← τ<sub>total DESC</sub> ( π<sub>C.nombre, total</sub> (T2) )</p>
 
-### 7.4 Funciones (2)
-- `fn_total_reportes_incidente(id)`: número de reportes asociados, devuelve NULL si no existe el incidente.
-- `fn_dias_abierto_incidente(id)`: días desde creación hasta cierre o fecha actual.
+**Q2. Localidades con más incidentes**
 
-### 7.5 Triggers (2)
-- `trg_reporte_usuario_activo`: rechaza reporte de usuario inactivo y descripción vacía.
-- `trg_seguimiento_moderador`: rechaza seguimiento de usuario sin perfil activo válido y observación vacía.
+<p>T1 ← I ⋈<sub>I.id_ubicacion = U.id_ubicacion</sub> U<br>
+Q2 ← τ<sub>total DESC</sub> ( γ<sub>U.localidad; COUNT(*)→total</sub> (T1) )</p>
 
-El detalle de los objetos y sus riesgos se incluye en `docs/05-arquitectura/roles-y-logica.md`, mientras que el código fuente está en `database/04_funciones.sql`, `05_triggers.sql` y `06_procedimientos.sql`.
+**Q3. Número de reportes por incidente**
 
-## 8. Vistas arquitectónicas
-Se entregan los tres diagramas en **`docs/05-arquitectura/vistas-arquitectonicas.md`**, en formato Mermaid versionado:
+<p>T1 ← I ⟕<sub>I.id_incidente = RI.id_incidente</sub> RI<br>
+Q3 ← τ<sub>reportes DESC</sub> ( γ<sub>I.id_incidente, I.titulo; COUNT(RI.id_reporte)→reportes</sub> (T1) )</p>
 
-**Vista de descomposición:** módulos de documentación, API, scripts MySQL y pruebas.  
-**Vista de componentes y conectores:** Swagger/HTTP → FastAPI/autorización → SQLAlchemy/PyMySQL → MySQL y sus objetos internos.  
-**Vista de modelado:** diagrama de secuencia del cambio de estado desde HTTP hasta `COMMIT` o `ROLLBACK`, junto con un resumen del modelo de datos.
+**Q4. Usuarios que más reportan** (de cualquier perfil)
 
-Los diagramas describen código real y pueden exportarse a imagen; la visualización debe revisarse al preparar el informe entregable.
+<p>T1 ← US ⟕<sub>US.id_usuario = R.id_usuario</sub> R<br>
+Q4 ← τ<sub>reportes DESC</sub> ( γ<sub>US.id_usuario, US.nombre; COUNT(R.id_reporte)→reportes</sub> (T1) )</p>
 
-## 9. Backend y rutas HTTP
-El backend desarrollado en Python utiliza FastAPI y SQLAlchemy/PyMySQL. Los modelos ORM figuran en `backend/app/models.py`; la conexión está en `backend/app/db.py` y la capa HTTP en `backend/app/main.py`.
+**Q5. Incidentes pendientes con su ubicación**
 
-Se implementaron **19 rutas**, entre ellas:
-- `GET/POST/PATCH/DELETE /categorias` (CRUD simple);
-- `GET /usuarios`, `GET /incidentes`, `GET /reportes`;
-- `POST /reportes` → procedimiento transaccional;
-- `POST /incidentes/{id}/seguimientos` → procedimiento de seguimiento;
-- `POST /incidentes/{id}/estado` → procedimiento de estado;
-- `GET /incidentes/{id}/total-reportes` y `/dias-abierto` → funciones;
-- `GET /indicadores/*` → vistas SQL.
+<p>T1 ← ( I ⋈<sub>I.id_estado = E.id_estado</sub> E ) ⋈<sub>I.id_ubicacion = U.id_ubicacion</sub> U<br>
+Q5 ← π<sub>I.id_incidente, I.titulo, U.localidad, U.barrio</sub> ( σ<sub>E.nombre = 'PENDIENTE'</sub> (T1) )</p>
 
-El contrato completo está en `docs/06-api/endpoints.md` y la guía de pruebas manuales por Swagger en `docs/06-api/pruebas-swagger.md`. El acceso de demostración se basa en HTTP Basic solo para localhost; no debe desplegarse públicamente en este estado.
+**Q6. Seguimientos verificados y su responsable**
 
-## 10. Pruebas y resultados observados
-**Automatización en GitHub Actions**: workflow `.github/workflows/sql-validation.yml` con contenedor MySQL 8. Se documentó el éxito de una ejecución SQL (`47681077595`) y de una ejecución SQL + API (`47684680926`), con **7 pruebas HTTP aprobadas** y un aviso de depreciación de dependencia sin fallo. La suite SQL comprueba procedimientos, funciones, triggers, rollback, estado/historial; GitHub Actions verifica el conteo de objetos.
+<p>T1 ← ( S ⋈<sub>S.id_incidente = I.id_incidente</sub> I ) ⋈<sub>S.id_usuario = US.id_usuario</sub> US<br>
+Q6 ← π<sub>S.id_seguimiento, I.titulo, US.nombre, S.fecha_seguimiento</sub> ( σ<sub>S.verificado = TRUE</sub> (T1) )</p>
 
-**Pruebas manuales locales:** se ha informado el funcionamiento de la conexión Ubuntu/MySQL/FastAPI, endpoints GET/POST de ciudadano y pruebas de otras rutas; faltan las evidencias capturadas de respuestas HTTP y consultas de historial para adjuntar al informe. No se asignan resultados que no se recibieron ni se inventan capturas.
+**Q7. Reportes asociados a más de un incidente** (la selección después de agrupar equivale a `HAVING`)
 
-**Limitaciones de validación:** no se probaron cargas concurrentes, rendimiento con dataset grande, las autorizaciones usando cuentas SQL desbloqueadas desde diferentes sesiones, ni un despliegue seguro de producción.
+<p>T1 ← R ⋈<sub>R.id_reporte = RI.id_reporte</sub> RI<br>
+Q7 ← σ<sub>incidentes > 1</sub> ( γ<sub>R.id_reporte; COUNT(*)→incidentes</sub> (T1) )</p>
 
-**Evidencias por incorporar (sin contraseñas visibles):**
-- EER y `.mwb`: **incorporados** en `docs/04-fisico/`; falta incluir la imagen en una exportación PDF del informe si se solicita.
-- Respuesta Swagger de POST reporte y GET de consulta.
-- Respuesta Swagger de POST cambio de estado y consulta `historial_estado`.
-- Captura del resultado de CI, sin información sensible.
+**Q8. Incidentes sin ninguna evidencia asociada** (anti-reunión, equivalente a `NOT EXISTS`)
 
-## 11. Conclusiones
-ObservaCiudad permitió aplicar los conceptos principales del curso: delimitación de un dominio, construcción de un diagrama entidad-relación, paso a modelo lógico con claves primarias y foráneas, normalización, materialización de relaciones N:M y definición de restricciones de integridad. Las consultas SQL y el álgebra relacional muestran cómo explotar la información desde diferentes necesidades: frecuencia por categoría, distribución territorial, asociaciones y seguimiento.
+<p>CON_EV ← π<sub>RI.id_incidente</sub> ( RI ⋈<sub>RI.id_reporte = EV.id_reporte</sub> EV )<br>
+Q8 ← π<sub>I.id_incidente, I.titulo</sub> ( I ▷<sub>I.id_incidente = CON_EV.id_incidente</sub> CON_EV )</p>
 
-La decisión arquitectónica más importante fue mantener la lógica transaccional en MySQL. Los procedimientos de registro de reportes y cambio de estados agrupan operaciones relacionadas, aseguran rollback ante errores y evitan que un estado se actualice sin registrar su historial en el flujo previsto. La API expone las operaciones por rutas HTTP y permite demostrar su uso mediante Swagger. Como alcance futuro quedan mayor control de identidades, protección del despliegue, mejoras de consistencia geográfica y mayor evidencia empírica del comportamiento con datos reales.
+Forma equivalente con álgebra clásica, usando diferencia de conjuntos:
 
-## Anexos y trazabilidad de la entrega
-| Exigencia del docente | Evidencia del repositorio |
-|---|---|
-| Introducción, negocio y alcance | Este informe, `docs/01-requisitos/requerimientos.md` |
-| Modelo relacional Workbench | `docs/04-fisico/diagramERR.mwb` y `docs/04-fisico/diagrama ERR.png` |
-| Matriz de roles | `docs/05-arquitectura/roles-y-logica.md` y `database/07_roles_permisos.sql` |
-| Álgebra relacional | `docs/03-logico/algebra-relacional.md` |
-| SQL y vistas | `database/03_vistas_consultas.sql` |
-| Índices, tablas y restricciones | `database/01_schema.sql` |
-| Procedimientos | `database/06_procedimientos.sql` |
-| Funciones | `database/04_funciones.sql` |
-| Triggers | `database/05_triggers.sql` |
-| Tres vistas arquitectónicas | `docs/05-arquitectura/vistas-arquitectonicas.md` |
-| Backend ORM + rutas + README | `backend/app/`, `backend/requirements.txt`, `README.md`, `docs/06-api/endpoints.md` |
-| Pruebas | `tests/`, `.github/workflows/sql-validation.yml`, `docs/06-api/pruebas-swagger.md` |
+<p>Q8 ← π<sub>id_incidente, titulo</sub> ( I ⋈ ( π<sub>id_incidente</sub> (I) − CON_EV ) )</p>
 
-**Fuente de los criterios:** `Definición del proyecto.pdf` y sílabo BD 2026-II, proporcionados en la carpeta de Google Drive del curso. La fecha del sílabo no se considera vigente según la aclaración del equipo.
+# 6. Consultas en SQL
+
+Las ocho consultas están en `database/03_vistas_consultas.sql`. Siete usan JOIN y cinco usan agregación (`COUNT` con `GROUP BY`), por encima del mínimo de 3 y 2 que pide la rúbrica.
+
+**Q1. Total de incidentes por categoría (JOIN, agregado)**
+
+```sql
+SELECT c.nombre,COUNT(i.id_incidente) total FROM categoria c
+LEFT JOIN incidente i ON i.id_categoria=c.id_categoria
+GROUP BY c.id_categoria,c.nombre ORDER BY total DESC;
+```
+
+**Q2. Localidades con más incidentes (JOIN, agregado)**
+
+```sql
+SELECT u.localidad,COUNT(*) total FROM incidente i
+JOIN ubicacion u ON u.id_ubicacion=i.id_ubicacion
+GROUP BY u.localidad ORDER BY total DESC;
+```
+
+**Q3. Reportes por incidente (JOIN, agregado)**
+
+```sql
+SELECT i.id_incidente,i.titulo,COUNT(ri.id_reporte) reportes FROM incidente i
+LEFT JOIN reporte_incidente ri ON ri.id_incidente=i.id_incidente
+GROUP BY i.id_incidente,i.titulo ORDER BY reportes DESC;
+```
+
+**Q4. Usuarios que más reportan, de cualquier perfil (JOIN, agregado)**
+
+```sql
+SELECT us.id_usuario,us.nombre,COUNT(r.id_reporte) reportes FROM usuario us
+LEFT JOIN reporte r ON r.id_usuario=us.id_usuario
+GROUP BY us.id_usuario,us.nombre ORDER BY reportes DESC;
+```
+
+**Q5. Incidentes pendientes con su ubicación (JOIN)**
+
+```sql
+SELECT i.id_incidente,i.titulo,u.localidad,u.barrio FROM incidente i
+JOIN estado e ON e.id_estado=i.id_estado JOIN ubicacion u ON u.id_ubicacion=i.id_ubicacion
+WHERE e.nombre='PENDIENTE';
+```
+
+**Q6. Seguimientos verificados (JOIN)**
+
+```sql
+SELECT s.id_seguimiento,i.titulo,us.nombre,s.fecha_seguimiento FROM seguimiento s
+JOIN incidente i ON i.id_incidente=s.id_incidente JOIN usuario us ON us.id_usuario=s.id_usuario
+WHERE s.verificado=TRUE;
+```
+
+**Q7. Reportes sobre múltiples incidentes (JOIN, GROUP BY, HAVING)**
+
+```sql
+SELECT r.id_reporte,COUNT(*) incidentes FROM reporte r
+JOIN reporte_incidente ri ON ri.id_reporte=r.id_reporte
+GROUP BY r.id_reporte HAVING COUNT(*)>1;
+```
+
+**Q8. Incidentes sin evidencia asociada de ningún tipo (NOT EXISTS)**
+
+```sql
+SELECT i.id_incidente,i.titulo FROM incidente i WHERE NOT EXISTS (
+ SELECT 1 FROM reporte_incidente ri JOIN evidencia ev ON ev.id_reporte=ri.id_reporte
+ WHERE ri.id_incidente=i.id_incidente);
+```
+
+# 7. Objetos de la base de datos
+
+## 7.1 Vistas (3)
+
+| Vista | Propósito | Ruta HTTP |
+|--------------------------------|-------------------------------------------|-------------------------|
+| `vw_incidentes_con_reportes` | Incidente con categoría, estado y número de reportes | `GET /indicadores/reportes` |
+| `vw_pendientes_por_zona` | Incidentes pendientes por localidad y barrio | `GET /indicadores/pendientes` |
+| `vw_resumen_por_categoria` | Total de incidentes por categoría (incluye las vacías) | `GET /indicadores/categorias` |
+
+```sql
+CREATE OR REPLACE VIEW vw_incidentes_con_reportes AS
+ SELECT i.id_incidente,i.titulo,c.nombre categoria,e.nombre estado,COUNT(ri.id_reporte) total_reportes
+ FROM incidente i JOIN categoria c ON c.id_categoria=i.id_categoria
+ JOIN estado e ON e.id_estado=i.id_estado
+ LEFT JOIN reporte_incidente ri ON ri.id_incidente=i.id_incidente
+ GROUP BY i.id_incidente,i.titulo,c.nombre,e.nombre;
+
+CREATE OR REPLACE VIEW vw_pendientes_por_zona AS
+ SELECT u.localidad,u.barrio,COUNT(*) incidentes_pendientes
+ FROM incidente i JOIN ubicacion u ON u.id_ubicacion=i.id_ubicacion
+ JOIN estado e ON e.id_estado=i.id_estado
+ WHERE e.nombre='PENDIENTE' GROUP BY u.localidad,u.barrio;
+
+CREATE OR REPLACE VIEW vw_resumen_por_categoria AS
+ SELECT c.id_categoria,c.nombre categoria,COUNT(i.id_incidente) total_incidentes
+ FROM categoria c LEFT JOIN incidente i ON i.id_categoria=c.id_categoria
+ GROUP BY c.id_categoria,c.nombre;
+```
+
+## 7.2 Índices (3)
+
+MySQL crea automáticamente índices para las PK, los `UNIQUE` y las FK. Los tres índices adicionales responden a patrones de consulta concretos del negocio; su uso se verificó con `EXPLAIN` en MySQL 8.0 tras `ANALYZE TABLE`.
+
+```sql
+CREATE INDEX idx_ubicacion_zona ON ubicacion(localidad,barrio);
+CREATE INDEX idx_incidente_categoria_estado ON incidente(id_categoria,id_estado);
+CREATE INDEX idx_historial_incidente_fecha ON historial_estado(id_incidente,fecha_cambio);
+```
+
+**`idx_ubicacion_zona (localidad, barrio)`.** Las consultas territoriales filtran y agrupan por localidad y barrio (Q2, `vw_pendientes_por_zona`). El índice compuesto resuelve la búsqueda por zona sin leer la tabla completa y, como contiene ambas columnas, la cubre por completo (`Using index`).
+
+| table | type | key | ref | rows | Extra |
+|----------------|-------|--------------------------------|--------------|-------|--------------|
+| ubicacion | ref | idx_ubicacion_zona | const,const | 1 | Using index |
+
+`EXPLAIN SELECT localidad, barrio FROM ubicacion WHERE localidad='Suba' AND barrio='Niza';`
+
+**`idx_incidente_categoria_estado (id_categoria, id_estado)`.** El tablero de moderación filtra incidentes por categoría y estado a la vez (por ejemplo, alumbrado pendiente). El optimizador lo prefiere sobre el índice simple de la FK de estado. Además, como `id_categoria` es su primera columna, MySQL lo reutiliza como índice de la FK `fk_inc_categoria` y no crea uno adicional (se comprobó con `SHOW INDEX FROM incidente`).
+
+| table | type | possible_keys | key | ref | rows | Extra |
+|------------|------|--------------------------|---------------------------|-----------|------|------------|
+| incidente | ref | fk_inc_estado, idx_incidente_categoria_estado | idx_incidente_categoria_estado | const,const | 2 | Using index |
+
+`EXPLAIN SELECT id_incidente FROM incidente WHERE id_categoria=1 AND id_estado=1;`
+
+**`idx_historial_incidente_fecha (id_incidente, fecha_cambio)`.** La ruta `GET /incidentes/{id}/historial` consulta el historial de un incidente en orden cronológico. El índice localiza las filas del incidente y las entrega ya ordenadas, por lo que no aparece `Using filesort`. Es la tabla que más crece, porque recibe una fila por cada cambio.
+
+| table | type | key | ref | rows | Extra |
+|----------------|-------|--------------------------------|--------------|-------|--------------|
+| historial_estado | ref | idx_historial_incidente_fecha | const | 3 | — |
+
+`EXPLAIN SELECT * FROM historial_estado WHERE id_incidente=5 ORDER BY fecha_cambio;`
+
+## 7.3 Procedimientos almacenados (4)
+
+| Procedimiento | Transacción | Qué hace | Ruta HTTP |
+|--------------------------|:----------:|----------------------------------------|----------------------|
+| `sp_registrar_reporte` | ✔ | Inserta el reporte y su asociación N:M; si el incidente no existe, la FK falla y el `ROLLBACK` deshace también el reporte | `POST /reportes` |
+| `sp_cambiar_estado_incidente` | ✔ | Valida responsable, motivo y transición; actualiza el estado e inserta el historial de forma atómica | `POST /incidentes/{id}/estado` |
+| `sp_crear_incidente` | ✔ | Crea el incidente en PENDIENTE, su primer historial y, si se indica, la asociación con un reporte | `POST /incidentes` |
+| `sp_registrar_seguimiento` | — | Inserta un seguimiento; el trigger valida al responsable | `POST /incidentes/{id}/seguimientos` |
+
+Los tres procedimientos transaccionales usan `START TRANSACTION … COMMIT` y un `EXIT HANDLER FOR SQLEXCEPTION` que ejecuta `ROLLBACK` y `RESIGNAL`, de modo que el error llega al backend sin dejar datos a medias. La suite `tests/test_logica_negocio.sql` comprueba ese rollback provocando errores después del primer `INSERT` y verificando que el conteo de filas no cambia.
+
+```sql
+-- Importante: los procedimientos 1, 2 y 4 administran sus propias transacciones.
+-- No deben llamarse dentro de otra transaccion que el backend espere controlar.
+DELIMITER $$
+
+-- SP1: crea un reporte y lo asocia a un incidente de forma atómica.
+-- La FK en reporte_incidente puede fallar después de insertar el reporte;
+-- el EXIT HANDLER debe revertir AMBAS operaciones.
+CREATE PROCEDURE sp_registrar_reporte(
+  IN p_id_usuario INT UNSIGNED,
+  IN p_id_ubicacion INT UNSIGNED,
+  IN p_descripcion TEXT,
+  IN p_id_incidente INT UNSIGNED,
+  OUT p_id_reporte INT UNSIGNED
+)
+SQL SECURITY DEFINER
+BEGIN
+  DECLARE v_usuario_activo TINYINT DEFAULT NULL;
+  DECLARE v_incidente INT UNSIGNED DEFAULT NULL;
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    SET p_id_reporte = NULL;
+    RESIGNAL;
+  END;
+
+  SET p_id_reporte = NULL;
+  START TRANSACTION;
+  SELECT activo INTO v_usuario_activo FROM usuario
+    WHERE id_usuario = p_id_usuario FOR UPDATE;
+  IF COALESCE(v_usuario_activo,0) = 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Usuario inexistente o inactivo';
+  END IF;
+  IF p_descripcion IS NULL OR CHAR_LENGTH(TRIM(p_descripcion))=0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Descripcion obligatoria';
+  END IF;
+
+  INSERT INTO reporte(id_usuario, id_ubicacion, descripcion)
+  VALUES(p_id_usuario, p_id_ubicacion, p_descripcion);
+  SET p_id_reporte = LAST_INSERT_ID();
+
+  -- Si el incidente no existe, la FK falla después del INSERT anterior:
+  -- el handler deshace la creación del reporte.
+  INSERT INTO reporte_incidente(id_reporte,id_incidente)
+  VALUES(p_id_reporte,p_id_incidente);
+  COMMIT;
+END$$
+
+-- SP2: cambia el estado y registra el historial en UNA transacción.
+-- Flujo: PENDIENTE -> VERIFICADO -> EN_SEGUIMIENTO -> RESUELTO.
+CREATE PROCEDURE sp_cambiar_estado_incidente(
+  IN p_id_incidente INT UNSIGNED,
+  IN p_id_estado_nuevo TINYINT UNSIGNED,
+  IN p_id_responsable INT UNSIGNED,
+  IN p_motivo VARCHAR(500)
+)
+SQL SECURITY DEFINER
+BEGIN
+  DECLARE v_anterior TINYINT UNSIGNED DEFAULT NULL;
+  DECLARE v_nombre_anterior VARCHAR(40) DEFAULT NULL;
+  DECLARE v_nombre_nuevo VARCHAR(40) DEFAULT NULL;
+  DECLARE v_perfil VARCHAR(30) DEFAULT NULL;
+  DECLARE v_activo TINYINT DEFAULT NULL;
+  DECLARE v_verificaciones INT DEFAULT 0;
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
+
+  START TRANSACTION;
+  SELECT perfil,activo INTO v_perfil,v_activo
+    FROM usuario WHERE id_usuario=p_id_responsable FOR UPDATE;
+  IF COALESCE(v_activo,0)=0 OR v_perfil IS NULL OR
+    v_perfil NOT IN ('MODERADOR','ADMINISTRADOR') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Responsable sin permisos';
+  END IF;
+  IF p_motivo IS NULL OR CHAR_LENGTH(TRIM(p_motivo))=0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Motivo obligatorio';
+  END IF;
+  SELECT id_estado INTO v_anterior FROM incidente
+    WHERE id_incidente=p_id_incidente FOR UPDATE;
+  IF v_anterior IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Incidente inexistente';
+  END IF;
+  SELECT nombre INTO v_nombre_anterior FROM estado
+    WHERE id_estado=v_anterior;
+  SELECT nombre INTO v_nombre_nuevo FROM estado
+    WHERE id_estado=p_id_estado_nuevo;
+  IF v_nombre_nuevo IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Estado destino inexistente';
+  END IF;
+  IF NOT (
+    (v_nombre_anterior='PENDIENTE' AND v_nombre_nuevo='VERIFICADO') OR
+    (v_nombre_anterior='VERIFICADO' AND v_nombre_nuevo='EN_SEGUIMIENTO') OR
+    (v_nombre_anterior='EN_SEGUIMIENTO' AND v_nombre_nuevo='RESUELTO')
+  ) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Transicion de estado invalida';
+  END IF;
+
+  IF v_nombre_nuevo='RESUELTO' THEN
+    SELECT COUNT(*) INTO v_verificaciones FROM seguimiento
+      WHERE id_incidente=p_id_incidente AND verificado=TRUE;
+    IF v_verificaciones=0 THEN
+      SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT='Se requiere un seguimiento verificado';
+    END IF;
+  END IF;
+  UPDATE incidente
+    SET id_estado=p_id_estado_nuevo,
+        fecha_cierre=IF(v_nombre_nuevo='RESUELTO',CURRENT_TIMESTAMP,NULL)
+    WHERE id_incidente=p_id_incidente;
+  INSERT INTO historial_estado(
+    id_incidente,id_estado_anterior,id_estado_nuevo,
+    id_usuario_responsable,motivo
+  ) VALUES(
+    p_id_incidente,v_anterior,p_id_estado_nuevo,p_id_responsable,p_motivo
+  );
+  COMMIT;
+END$$
+
+-- SP3: seguimiento por parte de moderador; trigger refuerza la validación.
+CREATE PROCEDURE sp_registrar_seguimiento(
+  IN p_id_incidente INT UNSIGNED,
+  IN p_id_usuario INT UNSIGNED,
+  IN p_observacion TEXT,
+  IN p_verificado BOOLEAN,
+  OUT p_id_seguimiento INT UNSIGNED
+)
+SQL SECURITY DEFINER
+BEGIN
+  SET p_id_seguimiento=NULL;
+  INSERT INTO seguimiento(id_incidente,id_usuario,observacion,verificado)
+  VALUES(p_id_incidente,p_id_usuario,p_observacion,COALESCE(p_verificado,FALSE));
+  SET p_id_seguimiento=LAST_INSERT_ID();
+END$$
+-- SP4: crea un incidente en estado PENDIENTE, registra su alta en el
+-- historial y, opcionalmente, lo asocia a un reporte existente (N:M).
+-- Todo ocurre en una transacción: si falla cualquier paso se revierte.
+CREATE PROCEDURE sp_crear_incidente(
+  IN p_titulo VARCHAR(160),
+  IN p_descripcion TEXT,
+  IN p_id_categoria SMALLINT UNSIGNED,
+  IN p_id_ubicacion INT UNSIGNED,
+  IN p_id_responsable INT UNSIGNED,
+  IN p_id_reporte INT UNSIGNED,
+  OUT p_id_incidente INT UNSIGNED
+)
+SQL SECURITY DEFINER
+BEGIN
+  DECLARE v_perfil VARCHAR(30) DEFAULT NULL;
+  DECLARE v_activo TINYINT DEFAULT NULL;
+  DECLARE v_pendiente TINYINT UNSIGNED DEFAULT NULL;
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    SET p_id_incidente = NULL;
+    RESIGNAL;
+  END;
+
+  SET p_id_incidente = NULL;
+  START TRANSACTION;
+  SELECT perfil,activo INTO v_perfil,v_activo
+    FROM usuario WHERE id_usuario=p_id_responsable FOR UPDATE;
+  IF COALESCE(v_activo,0)=0 OR v_perfil IS NULL OR
+    v_perfil NOT IN ('MODERADOR','ADMINISTRADOR') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Responsable sin permisos';
+  END IF;
+  IF p_titulo IS NULL OR CHAR_LENGTH(TRIM(p_titulo))=0 OR
+     p_descripcion IS NULL OR CHAR_LENGTH(TRIM(p_descripcion))=0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Titulo y descripcion obligatorios';
+  END IF;
+  SELECT id_estado INTO v_pendiente FROM estado WHERE nombre='PENDIENTE';
+  IF v_pendiente IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Catalogo de estados incompleto';
+  END IF;
+
+  -- Las FK de categoria y ubicacion rechazan valores inexistentes.
+  INSERT INTO incidente(titulo,descripcion,id_categoria,id_ubicacion,id_estado)
+  VALUES(p_titulo,p_descripcion,p_id_categoria,p_id_ubicacion,v_pendiente);
+  SET p_id_incidente = LAST_INSERT_ID();
+
+  INSERT INTO historial_estado(
+    id_incidente,id_estado_anterior,id_estado_nuevo,id_usuario_responsable,motivo
+  ) VALUES(p_id_incidente,NULL,v_pendiente,p_id_responsable,'Registro inicial del incidente');
+
+  -- Si el reporte no existe, la FK falla y se revierte todo lo anterior.
+  IF p_id_reporte IS NOT NULL THEN
+    INSERT INTO reporte_incidente(id_reporte,id_incidente)
+    VALUES(p_id_reporte,p_id_incidente);
+  END IF;
+  COMMIT;
+END$$
+DELIMITER ;
+```
+
+## 7.4 Funciones (2)
+
+| Función | Retorna | Ruta HTTP |
+|----------------------------------|--------------------------------------|----------------------------|
+| `fn_total_reportes_incidente(id)` | Número de reportes asociados (NULL si el incidente no existe) | `GET /incidentes/{id}/total-reportes` |
+| `fn_dias_abierto_incidente(id)` | Días desde la creación hasta el cierre o hasta hoy | `GET /incidentes/{id}/dias-abierto` |
+
+```sql
+-- Requiere permisos CREATE ROUTINE. En MySQL con binary logging pueden
+-- aplicarse restricciones administrativas adicionales a funciones almacenadas.
+DELIMITER $$
+
+CREATE FUNCTION fn_total_reportes_incidente(p_id_incidente INT UNSIGNED)
+RETURNS INT UNSIGNED
+NOT DETERMINISTIC READS SQL DATA
+BEGIN
+  DECLARE v_existe INT DEFAULT 0;
+  DECLARE v_total INT UNSIGNED DEFAULT 0;
+  SELECT COUNT(*) INTO v_existe FROM incidente WHERE id_incidente = p_id_incidente;
+  IF v_existe = 0 THEN
+    RETURN NULL;
+  END IF;
+  SELECT COUNT(*) INTO v_total FROM reporte_incidente
+    WHERE id_incidente = p_id_incidente;
+  RETURN v_total;
+END$$
+
+CREATE FUNCTION fn_dias_abierto_incidente(p_id_incidente INT UNSIGNED)
+RETURNS INT
+NOT DETERMINISTIC READS SQL DATA
+BEGIN
+  DECLARE v_fecha_inicio DATETIME DEFAULT NULL;
+  DECLARE v_fecha_fin DATETIME DEFAULT NULL;
+  SELECT fecha_creacion, fecha_cierre INTO v_fecha_inicio, v_fecha_fin
+  FROM incidente WHERE id_incidente = p_id_incidente;
+  IF v_fecha_inicio IS NULL THEN RETURN NULL; END IF;
+  RETURN DATEDIFF(COALESCE(DATE(v_fecha_fin), CURRENT_DATE()), DATE(v_fecha_inicio));
+END$$
+DELIMITER ;
+```
+
+## 7.5 Triggers (2)
+
+| Trigger | Evento | Regla |
+|----------------------------|----------------------------|--------------------------------------------|
+| `trg_reporte_usuario_activo` | BEFORE INSERT ON reporte | Rechaza reportes de usuarios inexistentes o inactivos y descripciones vacías |
+| `trg_seguimiento_moderador` | BEFORE INSERT ON seguimiento | Solo moderadores o administradores activos; la observación no puede estar vacía |
+
+Los triggers protegen las reglas aunque alguien inserte directamente en las tablas sin pasar por los procedimientos.
+
+```sql
+-- Dos validaciones de negocio en la BD. No reemplazan la autenticación HTTP.
+DELIMITER $$
+
+CREATE TRIGGER trg_reporte_usuario_activo
+BEFORE INSERT ON reporte
+FOR EACH ROW
+BEGIN
+  DECLARE v_activo TINYINT DEFAULT NULL;
+  SELECT activo INTO v_activo
+  FROM usuario WHERE id_usuario = NEW.id_usuario;
+  IF COALESCE(v_activo, 0) = 0 THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'El reporte requiere un usuario existente y activo';
+  END IF;
+  IF CHAR_LENGTH(TRIM(NEW.descripcion)) = 0 THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'La descripcion del reporte es obligatoria';
+  END IF;
+END$$
+
+CREATE TRIGGER trg_seguimiento_moderador
+BEFORE INSERT ON seguimiento
+FOR EACH ROW
+BEGIN
+  DECLARE v_perfil VARCHAR(30) DEFAULT NULL;
+  DECLARE v_activo TINYINT DEFAULT NULL;
+  SELECT perfil, activo INTO v_perfil, v_activo
+  FROM usuario WHERE id_usuario = NEW.id_usuario;
+  IF COALESCE(v_activo,0)=0 OR
+     v_perfil IS NULL OR v_perfil NOT IN ('MODERADOR','ADMINISTRADOR') THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Solo moderadores activos pueden registrar seguimiento';
+  END IF;
+  IF CHAR_LENGTH(TRIM(NEW.observacion)) = 0 THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'La observacion no puede estar vacia';
+  END IF;
+END$$
+DELIMITER ;
+```
+
+# 8. Vistas arquitectónicas
+
+## 8.1 Vista de descomposición
+
+Divide el sistema en cuatro módulos y sus responsabilidades. La base de datos concentra la integridad, las reglas y los permisos. El backend autentica, valida la forma de las entradas y traduce las peticiones HTTP en consultas ORM o llamadas a rutinas. La documentación y las pruebas acompañan cada módulo.
+
+![Vista de descomposición](<../../docs/05-arquitectura/diagramas/descomposicion.png>)
+
+## 8.2 Vista de componentes y conectores
+
+Muestra los componentes en ejecución y cómo se comunican. El cliente (Swagger UI) habla HTTP/JSON con FastAPI. FastAPI resuelve la autenticación mediante dependencias y accede a MySQL a través de SQLAlchemy y el driver PyMySQL (protocolo MySQL sobre TCP 3306). Dentro del servidor, las rutinas escriben en las tablas en transacción, los triggers y las restricciones validan cada operación DML y los roles controlan qué rutinas puede ejecutar cada cuenta.
+
+![Vista de componentes y conectores](<../../docs/05-arquitectura/diagramas/componentes.png>)
+
+## 8.3 Vista de modelado
+
+Representa el comportamiento de la operación central del negocio, el cambio de estado de un incidente, desde la petición HTTP hasta el `COMMIT` o el `ROLLBACK`, junto con el ciclo de vida que la base de datos hace cumplir.
+
+![Vista de modelado: cambio de estado y ciclo de vida](<../../docs/05-arquitectura/diagramas/modelado.png>)
+
+# 9. Conclusiones
+
+- Modelar el negocio antes de programar fue decisivo. Distinguir **reporte** de **incidente** y reconocer su relación muchos a muchos evitó duplicados y permitió medir cuántas personas respaldan cada problema.
+- Llevar la lógica a la base de datos dio garantías que el backend solo no ofrece. Las transacciones con `ROLLBACK` impiden estados a medias, y los permisos sobre procedimientos impiden cambiar un estado sin dejar historial, incluso a un administrador.
+- Los roles y la validación en dos capas (perfil en la API y nueva validación en procedimientos y triggers) hacen que una regla no dependa de un solo punto de control.
+- Los índices deben justificarse con las consultas reales y comprobarse con `EXPLAIN`. Un índice compuesto bien elegido sirvió además como índice de una clave foránea.
+- Automatizar las pruebas (SQL, HTTP, roles y coherencia del modelo Workbench con el DDL) en un MySQL 8 limpio permitió cambiar el proyecto con seguridad hasta la entrega.
+- Como trabajo futuro quedan la autenticación con contraseñas cifradas y tokens, el despliegue con HTTPS, una interfaz ciudadana y la geolocalización de reportes con validación espacial.
+
+# Anexo A. Backend y rutas HTTP
+
+Backend en Python 3.11+, FastAPI y SQLAlchemy 2 con PyMySQL (`backend/app/`). Los modelos ORM están en `models.py`; las operaciones con reglas de negocio llaman a los procedimientos en modo autocommit, para que la transacción la controle MySQL. Documentación interactiva en `http://127.0.0.1:8000/docs`; instrucciones de instalación en el `README.md` y en `docs/GUIA_LOCAL.md`.
+
+| Método | Ruta | Perfil | Implementación |
+|-------------|-------------------------------|------------------------|--------------------------------|
+| GET | `/health` | público | estado del servicio |
+| GET | `/categorias` | autenticado | ORM SELECT |
+| POST | `/categorias` | administrador | ORM INSERT |
+| PATCH | `/categorias/{id}` | administrador | ORM UPDATE |
+| DELETE | `/categorias/{id}` | administrador | ORM DELETE (409 si está en uso) |
+| GET | `/usuarios` | administrador | ORM SELECT |
+| GET | `/usuarios/{id}` | dueño o administrador | ORM SELECT |
+| GET | `/incidentes` | autenticado | ORM SELECT |
+| GET | `/incidentes/{id}` | autenticado | ORM SELECT |
+| POST | `/incidentes` | moderador, administrador | `CALL sp_crear_incidente` |
+| GET | `/incidentes/{id}/historial` | autenticado | ORM SELECT ordenado |
+| POST | `/incidentes/{id}/seguimientos` | moderador, administrador | `CALL sp_registrar_seguimiento` |
+| POST | `/incidentes/{id}/estado` | moderador, administrador | `CALL sp_cambiar_estado_incidente` |
+| GET | `/incidentes/{id}/total-reportes` | autenticado | `fn_total_reportes_incidente` |
+| GET | `/incidentes/{id}/dias-abierto` | autenticado | `fn_dias_abierto_incidente` |
+| GET | `/reportes` | autenticado (ciudadano: solo los propios) | ORM SELECT |
+| GET | `/reportes/{id}` | dueño, moderador, administrador | ORM SELECT |
+| POST | `/reportes` | autenticado | `CALL sp_registrar_reporte` |
+| GET | `/indicadores/categorias` | autenticado | `vw_resumen_por_categoria` |
+| GET | `/indicadores/pendientes` | autenticado | `vw_pendientes_por_zona` |
+| GET | `/indicadores/reportes` | autenticado | `vw_incidentes_con_reportes` |
+
+# Anexo B. Pruebas y reproducción
+
+| Prueba | Qué verifica | Resultado |
+|------------------------------|----------------------------------------------------|------------------|
+| `tests/test_logica_negocio.sql` | 4 procedimientos, 2 funciones, 2 triggers, rollback y reglas de transición | OK |
+| `tests/test_api.py` (pytest) | 10 pruebas HTTP contra MySQL real: permisos por perfil, CRUD, rutinas, historial | 10 aprobadas |
+| `tests/test_roles_permisos.sh` | 15 casos permitidos y denegados de los tres roles MySQL | OK |
+| `tests/test_workbench_model.py` | Tablas y vistas del `.mwb` iguales al DDL | OK |
+
+Las pruebas SQL, HTTP y de Workbench se ejecutan automáticamente en GitHub Actions sobre un MySQL 8 limpio (`.github/workflows/sql-validation.yml`).
+
+Para reinstalar la base completa desde cero (por ejemplo, antes de una demostración): `bash database/instalar.sh`, que ejecuta `00_reset.sql` y los scripts `01` a `07` en orden. Con `--pruebas` ejecuta además la suite SQL.

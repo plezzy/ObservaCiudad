@@ -36,7 +36,7 @@ SELECT fn_total_reportes_incidente(1);
 SHOW GRANTS FOR 'obs_moderador'@'localhost';
 ```
 
-**Atención:** al ejecutar nuevamente `01_schema.sql` sobre tablas existentes aparecerán errores. Para comenzar desde cero con datos ficticios, se puede ejecutar `DROP DATABASE observaciudad;` **únicamente tras comprobar** que no hay información que conservar.
+**Atención:** al ejecutar nuevamente `01_schema.sql` sobre tablas existentes aparecerán errores. Para comenzar desde cero, abrir y ejecutar primero `database/00_reset.sql` (borra la base y las cuentas del proyecto) **únicamente tras comprobar** que no hay información que conservar. En Ubuntu o Git Bash, `bash database/instalar.sh` hace el reinicio y la instalación completa.
 
 Si el servidor rechaza `CREATE FUNCTION` por permisos o registro binario, usar una cuenta administradora local apropiada; no se recomienda modificar parámetros de seguridad de un servidor compartido para aprobar una práctica.
 
@@ -235,7 +235,7 @@ Las pruebas HTTP también escriben datos de ejemplo; requieren la BD inicializad
 python -m pytest -q tests/test_api.py
 ```
 
-Resultado esperado en la suite HTTP: **7 pruebas aprobadas**. GitHub Actions ya las ejecutó correctamente sobre un contenedor MySQL 8, pero conviene repetirlas en tu equipo para comprobar instalación y configuración local.
+Resultado esperado en la suite HTTP: **10 pruebas aprobadas**. GitHub Actions ya las ejecutó correctamente sobre un contenedor MySQL 8, pero conviene repetirlas en tu equipo para comprobar instalación y configuración local.
 
 ## U7. Problemas frecuentes en Ubuntu
 

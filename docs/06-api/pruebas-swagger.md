@@ -80,7 +80,7 @@ sudo mysql observaciudad -e "SELECT id_estado_anterior,id_estado_nuevo,id_usuari
 sudo mysql observaciudad -e "SELECT id_usuario,observacion,verificado FROM seguimiento WHERE id_incidente=1 ORDER BY id_seguimiento DESC LIMIT 3;"
 ```
 
-Si comenzaste con `PENDIENTE` y no había movimientos previos, el historial deberá contener `1→2`, `2→3`, `3→4`, cada uno atribuible al usuario moderador (ID 9). Si ya había registros, buscar los nuevos sin borrar los anteriores.
+Con la semilla actual, el historial empieza con la fila de alta `NULL→1` y después contendrá `1→2`, `2→3`, `3→4`, cada una atribuible al usuario moderador (ID 9). También puede consultarse por HTTP con `GET /incidentes/1/historial`.
 
 ### B5. Pruebas negativas (sin cambiar datos)
 - Con otro incidente que siga `PENDIENTE`, intentar directamente `id_estado_nuevo=4`: error de negocio HTTP **400**; confirmar que `id_estado` e historial no se modificaron.
@@ -147,3 +147,11 @@ No se afirma que los resultados manuales hayan sido observados hasta llenar esta
 - **500**: revisar logs de Uvicorn y estado de MySQL.
 
 No usar estas credenciales Basic fuera de `127.0.0.1` ni tratar los reportes ficticios como datos reales.
+
+## Alta de incidente con historial (moderador)
+1. Autorizar en Swagger con la cuenta de moderador.
+2. `POST /incidentes` con `{"titulo": "Sumidero tapado", "descripcion": "Encharcamiento en la esquina", "id_categoria": 8, "id_ubicacion": 3, "id_reporte": 4}` → **201** con `id_incidente`.
+3. `GET /incidentes/{id}/historial` → una fila `id_estado_anterior = null`, `id_estado_nuevo = 1`.
+4. `GET /incidentes/{id}/total-reportes` → `1`.
+5. Repetir con `"id_reporte": 999999` → **409** y ningún incidente nuevo (rollback de `sp_crear_incidente`).
+6. Con la cuenta de ciudadano, `POST /incidentes` → **403**.

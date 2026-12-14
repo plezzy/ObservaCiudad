@@ -17,6 +17,8 @@ Se utiliza HTTP Basic con tres cuentas configuradas mediante variables de entorn
 | GET | /usuarios/{id} | dueño/admin | ORM SELECT |
 | GET | /incidentes | autenticado | ORM SELECT |
 | GET | /incidentes/{id} | autenticado | ORM SELECT |
+| POST | /incidentes | mod/admin | CALL sp_crear_incidente |
+| GET | /incidentes/{id}/historial | autenticado | ORM SELECT ordenado por fecha |
 | GET | /reportes | autenticado | ORM SELECT (filtrado por dueño para ciudadano) |
 | GET | /reportes/{id} | dueño/mod/admin | ORM SELECT |
 | POST | /reportes | autenticado | CALL sp_registrar_reporte |
@@ -37,4 +39,4 @@ Se utiliza HTTP Basic con tres cuentas configuradas mediante variables de entorn
 - El script de roles MySQL crea cuentas bloqueadas para demostrar grants. La API de demostración se conecta por `DATABASE_URL` con un usuario SQL que tenga suficientes permisos; no confundir ambos sistemas de autorización.
 
 ## Limitaciones
-Este MVP no incluye altas/bajas completas de usuarios ni incidentes vía HTTP; la rúbrica pide 10 rutas que cubran CRUD más procedimientos/funciones, implementadas mediante CRUD de categoría y múltiples operaciones transaccionales. El backend aún no es apto para producción.
+Son 21 rutas: CRUD completo de categoría, consultas de usuarios, incidentes, reportes e historial, cuatro procedimientos, dos funciones y tres vistas. No incluye altas ni bajas de usuarios por HTTP, y el borrado de incidentes queda excluido a propósito para no perder su historial. El backend no es apto para producción (autenticación HTTP Basic de demostración).

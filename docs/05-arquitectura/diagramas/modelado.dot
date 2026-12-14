@@ -1,0 +1,22 @@
+digraph G {
+  rankdir=TB; nodesep=0.35; ranksep=0.4;
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, fillcolor="#eef3f8", color="#5b7a99"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#5b7a99"];
+  A [label="Moderador: POST /incidentes/{id}/estado\n(HTTP Basic + id_estado_nuevo + motivo)", fillcolor="#fff4d6", color="#b8902a"];
+  B [label="FastAPI autoriza perfil\nMODERADOR / ADMINISTRADOR"];
+  C [label="CALL sp_cambiar_estado_incidente(...)"];
+  D [label="START TRANSACTION"];
+  E [label="¿Responsable activo, motivo,\nincidente y transición válidos?\n¿Seguimiento verificado si RESUELTO?", shape=diamond, fillcolor="#ffffff", fontsize=10];
+  F [label="UPDATE incidente\n(id_estado, fecha_cierre)"];
+  G [label="INSERT historial_estado\n(anterior, nuevo, responsable, motivo)"];
+  H [label="COMMIT → HTTP 200", fillcolor="#dff0d8", color="#5a8f4f"];
+  X [label="ROLLBACK + RESIGNAL → HTTP 400", fillcolor="#f8dcdc", color="#a94442"];
+  A -> B -> C -> D -> E;
+  E -> F [label="sí"]; F -> G -> H;
+  E -> X [label="no"]; F -> X [label="error SQL", style=dashed]; G -> X [label="error SQL", style=dashed];
+  subgraph cluster_sm { label="Ciclo de vida del incidente"; fontname="DejaVu Sans"; style="rounded,dashed"; color="#8aa2b8";
+    node [shape=ellipse, fillcolor="#dbe6f0", fontsize=10];
+    s0 [label="(alta)", shape=point, width=0.12]; s1 [label="PENDIENTE"]; s2 [label="VERIFICADO"]; s3 [label="EN_SEGUIMIENTO"]; s4 [label="RESUELTO"];
+    s0 -> s1 [label="sp_crear_incidente"]; s1 -> s2; s2 -> s3; s3 -> s4 [label="requiere seguimiento\nverificado"];
+  }
+}

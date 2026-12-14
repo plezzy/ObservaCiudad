@@ -5,6 +5,7 @@
 | sp_registrar_reporte | Crea reporte y asociación N:M | Transacción y ROLLBACK ante FK inválida |
 | sp_cambiar_estado_incidente | Cambia estado + inserta historial | Transacción y ROLLBACK; secuencia válida y verificación al resolver |
 | sp_registrar_seguimiento | Guarda observación del moderador | Trigger controla autor y contenido |
+| sp_crear_incidente | Crea incidente PENDIENTE + historial inicial + asociación opcional | Transacción y ROLLBACK; solo moderador/admin |
 | fn_total_reportes_incidente | Total de observaciones por incidente | NULL para inexistente |
 | fn_dias_abierto_incidente | Días desde apertura hasta hoy/cierre | NULL para inexistente |
 | trg_reporte_usuario_activo | Rechaza usuarios inactivos y texto vacío | BEFORE INSERT en reporte |
@@ -17,6 +18,8 @@
 | EXECUTE registrar reporte | Sí | Sí | Sí |
 | EXECUTE registrar seguimiento | No | Sí | Sí |
 | EXECUTE cambiar estado | No | Sí | Sí |
+| EXECUTE crear incidente | No | Sí | Sí |
+| SELECT historial_estado | No | Sí | Sí |
 | SELECT directo reportes/incidentes | No | Sí | Sí |
 | Modificar catálogos de categoría y ubicación | No | No | Sí |
 | UPDATE directo incidente.estado | No | No | No |
@@ -30,4 +33,4 @@ Las cuentas `obs_ciudadano@localhost`, `obs_moderador@localhost` y `obs_administ
 - No implementar automáticamente seguimiento oficial ni validar observaciones reales basándose en datos ficticios.
 
 ## Pruebas
-`tests/test_logica_negocio.sql` verifica casos positivos, integridad, rollback, triggers y funciones en una BD **desechable**. Esta suite ya se ejecutó con resultado exitoso en CI MySQL 8; la evidencia se relaciona en `docs/05-arquitectura/auditoria-rubrica.md`. Pruebas de permisos de roles en sesiones separadas y autenticación de producción siguen fuera del alcance.
+`tests/test_logica_negocio.sql` verifica casos positivos, integridad, rollback, triggers y funciones en una BD **desechable**. Esta suite ya se ejecutó con resultado exitoso en CI MySQL 8; la evidencia se relaciona en `docs/05-arquitectura/auditoria-rubrica.md`. `tests/test_roles_permisos.sh` verifica la matriz con las cuentas reales (15 casos permitidos y denegados). La autenticación de producción queda fuera del alcance.

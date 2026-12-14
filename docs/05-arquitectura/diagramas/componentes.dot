@@ -1,0 +1,19 @@
+digraph G {
+  rankdir=TB; nodesep=0.35; ranksep=0.5;
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, fillcolor="#eef3f8", color="#5b7a99"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#5b7a99", fontcolor="#33475b"];
+  CLIENT [label="Navegador /\nSwagger UI", shape=box, fillcolor="#fff4d6", color="#b8902a"];
+  subgraph cluster_api { label="Backend Python"; fontname="DejaVu Sans"; style="rounded,dashed"; color="#8aa2b8";
+    ROUTE [label="FastAPI\nrutas HTTP"]; SEC [label="security.py\nHTTP Basic"]; SA [label="SQLAlchemy\nORM / Engine"]; PY [label="PyMySQL\ndriver"]; }
+  subgraph cluster_db { label="Servidor MySQL 8 — esquema observaciudad"; labelloc=b; fontname="DejaVu Sans"; style="rounded,dashed"; color="#8aa2b8";
+    OBJ [label="Procedimientos,\nfunciones y vistas"]; TRIG [label="Triggers, PK,\nFK y CHECK"]; TAB [label="Tablas InnoDB", shape=cylinder, fillcolor="#dbe6f0"]; ROL [label="Roles y\ncuentas SQL"]; }
+  CLIENT -> ROUTE [label="HTTP / JSON\n:8000"];
+  ROUTE -> SEC [label="Depends()"]; SEC -> ROUTE [label="perfil"];
+  ROUTE -> SA [label="ORM / text() / CALL"];
+  SA -> PY [label="DBAPI"];
+  PY -> OBJ [label="protocolo MySQL\nTCP 3306"];
+  PY -> TAB [label="SELECT ORM"];
+  OBJ -> TAB [label="INSERT / UPDATE\nen transacción"];
+  TRIG -> TAB [label="valida DML", dir=back];
+  ROL -> OBJ [label="GRANT EXECUTE", style=dashed];
+}

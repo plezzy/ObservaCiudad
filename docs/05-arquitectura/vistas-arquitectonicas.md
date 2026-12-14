@@ -1,6 +1,12 @@
 # Vistas arquitectónicas — ObservaCiudad
 
-Estas tres vistas representan el diseño **implementado**, no una arquitectura hipotética futura. Los bloques de código Mermaid se visualizan desde GitHub; se pueden exportar como imágenes para anexar al informe.
+Estas tres vistas representan el diseño **implementado**. Las imágenes usadas en el informe se generan con Graphviz desde `diagramas/*.dot` (`dot -Tpng -Gdpi=150 archivo.dot -o archivo.png`); los bloques Mermaid se conservan como versión navegable en GitHub.
+
+| Vista | Imagen |
+|---|---|
+| Descomposición | [descomposicion.png](diagramas/descomposicion.png) |
+| Componentes y conectores | [componentes.png](diagramas/componentes.png) |
+| Modelado | [modelado.png](diagramas/modelado.png) |
 
 ## 1. Vista de descomposición
 ¿Cómo se divide el sistema en responsabilidades?
@@ -17,7 +23,7 @@ flowchart TB
   DOC --> ARCH["Arquitectura y rúbrica"]
   DOC --> GUIDE["Guía local y Swagger"]
 
-  API --> END["app/main.py • 19 rutas"]
+  API --> END["app/main.py • 21 rutas"]
   API --> AUTH["app/security.py • HTTP Basic local"]
   API --> ORM["app/models.py • ORM SQLAlchemy"]
   API --> CON["app/db.py • conexión y CALL"]
@@ -108,7 +114,7 @@ sequenceDiagram
 - `incidente` 1:N `historial_estado` y `seguimiento`.
 - `reporte` 1:N `evidencia`.
 
-El diagrama de esquema físico editable corresponde a MySQL Workbench (`.mwb`): debe agregarse aparte y verificarse contra `database/01_schema.sql`.
+El esquema físico editable está en `docs/04-fisico/diagramERR.mwb`; `tests/test_workbench_model.py` comprueba que coincide con `database/01_schema.sql`.
 
 ## Correspondencia con el código
 | Vista | Archivos |
