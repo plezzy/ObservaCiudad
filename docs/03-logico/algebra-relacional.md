@@ -1,6 +1,6 @@
 # Consultas en álgebra relacional — ObservaCiudad
 
-Basadas en **las ocho consultas SQL existentes** en `database/03_vistas_consultas.sql`. Se mantienen sus objetivos y nombres de tablas, sin inventar relaciones. Este documento utiliza álgebra relacional **extendida**: `γ` (agrupación), `⟕` (LEFT OUTER JOIN), `τ` (ordenación) y `▷` (anti-semijoin); `π`, `σ` y `⋈` pertenecen al álgebra clásica. La ordenación y las agregaciones no son operaciones del álgebra clásica. Las expresiones son notación matemática de estudio; no se afirma que todas sean sintaxis pegable directamente en ReLAX.
+Basadas en **las ocho consultas SQL existentes** en `database/03_vistas_consultas.sql`. Se mantienen sus objetivos y nombres de tablas, sin inventar relaciones. Este documento utiliza álgebra relacional **extendida**: `γ` (agrupación), `⟕` (LEFT OUTER JOIN), `τ` (ordenación) y `▷` (anti-semijoin); `π`, `σ` y `⋈` pertenecen al álgebra clásica. La ordenación y las agregaciones no son operaciones del álgebra clásica. En el informe final (sección 5) las mismas expresiones aparecen con los parámetros de cada operador en subíndice.
 
 ## Relaciones y abreviaturas
 - `I=incidente`, `C=categoria`, `U=ubicacion`, `E=estado`
@@ -47,7 +47,7 @@ T2 = γ_{US.id_usuario, US.nombre; COUNT(R.id_reporte)→reportes}(T1)
 Q4 = τ_{reportes DESC}(T2)
 ```
 
-**Fidelidad al SQL actual:** aunque el comentario dice «ciudadanos», la consulta no filtra `perfil='CIUDADANO'`: devuelve **todos los usuarios**, incluidos moderadores/administradores, con sus reportes. Si se quisiera exclusivamente ciudadanos se debería modificar tanto SQL como esta expresión.
+Incluye usuarios de cualquier perfil, también los que no tienen reportes (conteo 0).
 
 ## Q5. Incidentes pendientes y ubicación
 
@@ -86,7 +86,7 @@ Q8 = π_{I.id_incidente,I.titulo}
      (I ▷_{I.id_incidente = T2.id_incidente} T2)
 ```
 
-El `NOT EXISTS` SQL se representa mediante **anti-semijoin** (o como diferencia entre los incidentes y aquellos con evidencia). Esta expresión, igual que el SQL actual, excluye incidentes cuando existe *cualquier* evidencia asociada, **sin filtrar `tipo_mime`**. Por tanto, el comentario SQL «sin evidencia fotográfica» es más específico que lo realmente ejecutado; si se desea estrictamente fotografía, hay que añadir filtro de `tipo_mime` en ambas versiones.
+El `NOT EXISTS` SQL se representa mediante **anti-semijoin** (o como diferencia entre los incidentes y aquellos con evidencia). Se excluye un incidente si alguno de sus reportes tiene evidencia de cualquier tipo.
 
 ## Revisión y trazabilidad
 
@@ -100,5 +100,3 @@ El `NOT EXISTS` SQL se representa mediante **anti-semijoin** (o como diferencia 
 | Q6 Verificados | Q6 | ⋈, σ, π |
 | Q7 Múltiples asociaciones | Q7 | ⋈, γ, σ |
 | Q8 Sin evidencia | Q8 | ⋈, π, anti-semijoin |
-
-**Pendiente de validación de aula:** contrastar el dialecto de álgebra relacional aceptado por el profesor/ReLAX. El SQL equivalente ya está en GitHub y se ejecutó en CI MySQL 8. No se han ejecutado estas expresiones en un motor de álgebra relacional.

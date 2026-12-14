@@ -2,7 +2,7 @@
 
 Observatorio comunitario de reportes e incidentes urbanos — proyecto final de Bases de Datos, UNAL 2026-II.
 
-> **Estado:** esquema y lógica SQL integrados; backend FastAPI + SQLAlchemy integrado y validado en CI contra MySQL 8 (7 pruebas HTTP aprobadas). Datos ficticios, no reemplaza los canales oficiales y no está diseñado para despliegue público.
+> **Estado:** versión de entrega. 10 tablas, 3 vistas, 3 índices, 4 procedimientos, 2 funciones, 2 triggers, 3 roles y 21 rutas HTTP (FastAPI + SQLAlchemy), probado sobre MySQL 8 (suite SQL, 10 pruebas HTTP y matriz de roles). Datos ficticios: no reemplaza los canales oficiales y no está diseñado para despliegue público.
 
 ## Modelo y documentación
 - `docs/01-requisitos/`: problema, alcance y reglas.
@@ -17,9 +17,17 @@ Observatorio comunitario de reportes e incidentes urbanos — proyecto final de 
 MySQL **8.0.16+**, cuenta de instalación capaz de crear tablas, rutinas, triggers, vistas, roles y cuentas SQL. Para funciones almacenadas, servidores con registro binario pueden requerir configuración o permisos administrativos adicionales. No subir contraseñas a GitHub.
 
 ## Crear base de datos de prueba
-Ejecutar **en este orden** desde el directorio raíz. Se recomienda un servidor local o contenedor desechable, NO una base con datos reales.
+Opción rápida (Ubuntu o Git Bash): **reinstala todo desde cero** con un solo comando. Borra la base `observaciudad` existente, así que úsalo solo en un servidor local.
 
 ```bash
+bash database/instalar.sh            # 00_reset + 01..07
+bash database/instalar.sh --pruebas  # además ejecuta la suite SQL
+```
+
+Opción manual, **en este orden** desde el directorio raíz (por ejemplo desde Workbench, abriendo cada script):
+
+```bash
+mysql -u root -p < database/00_reset.sql   # opcional: borra la base y las cuentas del proyecto
 mysql -u root -p < database/01_schema.sql
 mysql -u root -p < database/02_datos.sql
 mysql -u root -p < database/03_vistas_consultas.sql
@@ -30,10 +38,13 @@ mysql -u root -p < database/07_roles_permisos.sql
 mysql -u root -p < tests/test_logica_negocio.sql
 ```
 
-`01_schema.sql` no destruye tablas anteriores pero al volver a ejecutarlo fallará si ya existen; `02_datos.sql` no es idempotente. Las pruebas alteran el incidente #3 y su historial; ejecutar **solo en un esquema recién creado y desechable**.
+`01_schema.sql` falla si las tablas ya existen y `02_datos.sql` no es idempotente: para repetir la instalación ejecutar antes `00_reset.sql`. Las pruebas alteran datos de la semilla; ejecutarlas **solo en un esquema recién creado y desechable**.
+
+Prueba de la matriz de roles (desbloquea temporalmente las tres cuentas y las vuelve a bloquear): `MYSQL_PWD=<clave_root> bash tests/test_roles_permisos.sh`.
 
 ## Módulos de negocio
 - Reportar: `sp_registrar_reporte` registra reporte + asociación en una misma transacción.
+- Incidentes: `sp_crear_incidente` crea el incidente en PENDIENTE, su primer historial y la asociación opcional con un reporte, en una transacción.
 - Seguimiento: `sp_registrar_seguimiento` registra observaciones de un moderador.
 - Estados: `sp_cambiar_estado_incidente` cambia estado y crea el registro histórico de forma atómica.
 - Funciones: total de reportes y días abierto por incidente.
@@ -46,17 +57,16 @@ mysql -u root -p < tests/test_logica_negocio.sql
 
 Consultar [Guía local para Ubuntu (Bash), MySQL Workbench y Windows](docs/GUIA_LOCAL.md). Desde la raíz del repositorio, instalar `backend/requirements.txt`, configurar las variables `DATABASE_URL` y `DEMO_*` (ejemplos en `.env.example`) y arrancar `python -m uvicorn backend.app.main:app --reload`. Probar las rutas en `http://127.0.0.1:8000/docs`. Las pruebas SQL y HTTP se ejecutan automáticamente en GitHub Actions usando MySQL 8.
 
-Consultar también [contrato de 19 rutas HTTP](docs/06-api/endpoints.md) y [pruebas funcionales desde Swagger](docs/06-api/pruebas-swagger.md), con recorridos por rol y verificación SQL.
+Consultar también [contrato de 21 rutas HTTP](docs/06-api/endpoints.md) y [pruebas funcionales desde Swagger](docs/06-api/pruebas-swagger.md), con recorridos por rol y verificación SQL.
 
 ## Entrega académica
-- [Informe final](docs/informe-final/Informe_ObservaCiudad.md) (Markdown editable, con espacios para nombres y evidencias).
+- **Informe final:** [PDF](docs/informe-final/Informe_ObservaCiudad.pdf), [Word editable](docs/informe-final/Informe_ObservaCiudad.docx) y [Markdown](docs/informe-final/Informe_ObservaCiudad.md), con las 9 secciones de la rúbrica.
 - [Ocho consultas de álgebra relacional](docs/03-logico/algebra-relacional.md), correspondencia con SQL.
-- [Tres vistas arquitectónicas](docs/05-arquitectura/vistas-arquitectonicas.md), diagramas Mermaid.
+- [Tres vistas arquitectónicas](docs/05-arquitectura/vistas-arquitectonicas.md), imágenes PNG generadas desde `docs/05-arquitectura/diagramas/*.dot`.
 - [Modelo físico](docs/04-fisico/implementacion.md), [diagrama EER PNG](docs/04-fisico/diagrama%20ERR.png) y [archivo Workbench `.mwb`](docs/04-fisico/diagramERR.mwb).
 
-## Cierre antes de entregar
-- Verificar que la prueba automática de consistencia Workbench/DDL quede aprobada en GitHub Actions.
-- Revisar diagramas Mermaid, convenciones de álgebra relacional del docente y anexar evidencias de Swagger/historial si se solicitan.
-- El informe ya identifica a los dos integrantes y la fecha de entrega comunicada por el equipo; exportar a PDF y revisar presentación final si la entrega exige un único documento.
+## Pendiente del equipo antes de la sustentación
+- Capturas de Swagger (POST reporte, POST incidente, cambio de estado y su historial) si el docente las pide.
+- Reordenar las líneas del diagrama EER en Workbench si se quiere una imagen más limpia, y volver a exportar `diagrama ERR.png`.
 
 Consultar `docs/05-arquitectura/auditoria-rubrica.md` y `docs/05-arquitectura/roles-y-logica.md`.

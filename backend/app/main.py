@@ -7,10 +7,10 @@ from sqlalchemy.orm import Session
 from pymysql.err import Error as MySQLError
 
 from .db import get_db, call_procedure
-from .models import Categoria, Incidente, Reporte, Usuario
+from .models import Categoria, HistorialEstado, Incidente, Reporte, Usuario
 from .security import Principal, get_principal, only
 
-app = FastAPI(title="ObservaCiudad API", version="0.2.0",
+app = FastAPI(title="ObservaCiudad API", version="0.3.0",
               description="API académica; usar únicamente en entorno local con credenciales de demostración.")
 
 def fail_db(exc):
@@ -34,6 +34,13 @@ class ReporteIn(BaseModel):
 class SeguimientoIn(BaseModel):
     observacion: str = Field(min_length=1)
     verificado: bool = False
+
+class IncidenteIn(BaseModel):
+    titulo: str = Field(min_length=1, max_length=160)
+    descripcion: str = Field(min_length=1)
+    id_categoria: int = Field(gt=0)
+    id_ubicacion: int = Field(gt=0)
+    id_reporte: int | None = Field(default=None, gt=0)
 
 class CambioEstado(BaseModel):
     id_estado_nuevo: int = Field(gt=0)
@@ -117,6 +124,33 @@ def consultar_incidente(incidente_id: int, db: Session = Depends(get_db),
     i = db.get(Incidente, incidente_id)
     if not i: raise HTTPException(404, "Incidente inexistente")
     return incident_dict(i)
+
+@app.post("/incidentes", status_code=201)
+def crear_incidente(body: IncidenteIn,
+                    p: Principal = Depends(only("MODERADOR", "ADMINISTRADOR"))):
+    try:
+        id_nuevo = call_procedure(
+            "CALL sp_crear_incidente(:titulo,:descripcion,:categoria,:ubicacion,:responsable,:reporte,@obs_new_incident)",
+            {"titulo": body.titulo, "descripcion": body.descripcion,
+             "categoria": body.id_categoria, "ubicacion": body.id_ubicacion,
+             "responsable": p.usuario_id, "reporte": body.id_reporte},
+            "obs_new_incident")
+    except (SQLAlchemyError, MySQLError) as e: fail_db(e)
+    return {"id_incidente": id_nuevo, "resultado": "creado"}
+
+@app.get("/incidentes/{incidente_id}/historial")
+def historial_incidente(incidente_id: int, db: Session = Depends(get_db),
+                        _: Principal = Depends(get_principal)):
+    if not db.get(Incidente, incidente_id):
+        raise HTTPException(404, "Incidente inexistente")
+    stmt = (select(HistorialEstado)
+            .where(HistorialEstado.id_incidente == incidente_id)
+            .order_by(HistorialEstado.fecha_cambio, HistorialEstado.id_historial))
+    return [{"id_historial": h.id_historial, "id_estado_anterior": h.id_estado_anterior,
+             "id_estado_nuevo": h.id_estado_nuevo,
+             "id_usuario_responsable": h.id_usuario_responsable,
+             "fecha_cambio": h.fecha_cambio, "motivo": h.motivo}
+            for h in db.scalars(stmt)]
 
 @app.get("/reportes")
 def listar_reportes(db: Session = Depends(get_db), p: Principal = Depends(get_principal)):

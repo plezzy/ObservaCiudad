@@ -10,8 +10,6 @@ Motor MySQL 8.0.16+ con InnoDB, colación utf8mb4_0900_ai_ci. Script base en `da
 - Para evolución del esquema, evitar ejecutar el DDL sobre bases con datos sin migraciones controladas.
 
 ## Orden de ejecución
-1. `database/01_schema.sql`
-2. `database/02_datos.sql`
-3. `database/03_vistas_consultas.sql`
+`bash database/instalar.sh` ejecuta todo en orden: `00_reset.sql` (borra la base de demo), `01_schema.sql`, `02_datos.sql`, `03_vistas_consultas.sql`, `04_funciones.sql`, `05_triggers.sql`, `06_procedimientos.sql` y `07_roles_permisos.sql`.
 
-Los scripts SQL y el backend se validaron en GitHub Actions con MySQL 8; además, el equipo comprobó su ejecución local en Ubuntu. Las semillas siguen siendo ficticias y no idempotentes. La validación del modelo `.mwb` se ejecuta por separado en CI.
+Los scripts SQL y el backend se validaron en GitHub Actions con MySQL 8; además, el equipo comprobó su ejecución local en Ubuntu. Las semillas son ficticias y no idempotentes; para repetir la carga se ejecuta antes `00_reset.sql`. La validación del modelo `.mwb` se ejecuta por separado en CI.

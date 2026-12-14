@@ -29,6 +29,8 @@ GRANT SELECT ON observaciudad.ubicacion TO 'rol_moderador';
 GRANT EXECUTE ON PROCEDURE observaciudad.sp_registrar_reporte TO 'rol_moderador';
 GRANT EXECUTE ON PROCEDURE observaciudad.sp_cambiar_estado_incidente TO 'rol_moderador';
 GRANT EXECUTE ON PROCEDURE observaciudad.sp_registrar_seguimiento TO 'rol_moderador';
+GRANT EXECUTE ON PROCEDURE observaciudad.sp_crear_incidente TO 'rol_moderador';
+GRANT SELECT ON observaciudad.historial_estado TO 'rol_moderador';
 
 -- Administrador: catálogos y reportes de operación; NO acceso directo
 -- para actualizar estado del incidente eludiendo su historial.
@@ -43,6 +45,7 @@ GRANT SELECT ON observaciudad.estado TO 'rol_administrador';
 GRANT EXECUTE ON PROCEDURE observaciudad.sp_registrar_reporte TO 'rol_administrador';
 GRANT EXECUTE ON PROCEDURE observaciudad.sp_cambiar_estado_incidente TO 'rol_administrador';
 GRANT EXECUTE ON PROCEDURE observaciudad.sp_registrar_seguimiento TO 'rol_administrador';
+GRANT EXECUTE ON PROCEDURE observaciudad.sp_crear_incidente TO 'rol_administrador';
 
 GRANT SELECT ON observaciudad.vw_incidentes_con_reportes
   TO 'rol_ciudadano', 'rol_moderador', 'rol_administrador';
