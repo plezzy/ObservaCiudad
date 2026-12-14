@@ -1,37 +1,44 @@
-# Modelo conceptual (propuesta)
-Se modelan entidades, atributos y cardinalidades. Es distinto del diagrama físico EER de MySQL Workbench.
+# Modelo conceptual — ObservaCiudad
 
-```mermaid
-erDiagram
-  USUARIO ||--o{ REPORTE : presenta
-  USUARIO ||--o{ SEGUIMIENTO : redacta
-  USUARIO ||--o{ HISTORIAL_ESTADO : registra
-  UBICACION ||--o{ REPORTE : localiza
-  UBICACION ||--o{ INCIDENTE : localiza
-  CATEGORIA ||--o{ INCIDENTE : clasifica
-  ESTADO ||--o{ INCIDENTE : vigente
-  ESTADO ||--o{ HISTORIAL_ESTADO : nuevo
-  REPORTE ||--o{ EVIDENCIA : adjunta
-  REPORTE ||--o{ REPORTE_INCIDENTE : refiere
-  INCIDENTE ||--o{ REPORTE_INCIDENTE : agrupa
-  INCIDENTE ||--o{ SEGUIMIENTO : recibe
-  INCIDENTE ||--o{ HISTORIAL_ESTADO : historiza
-  USUARIO { int id_usuario PK }
-  REPORTE { int id_reporte PK }
-  INCIDENTE { int id_incidente PK }
-  REPORTE_INCIDENTE { int id_reporte PK,FK int id_incidente PK,FK }
-  EVIDENCIA { int id_evidencia PK }
-  CATEGORIA { int id_categoria PK }
-  UBICACION { int id_ubicacion PK }
-  ESTADO { int id_estado PK }
-  HISTORIAL_ESTADO { int id_historial PK }
-  SEGUIMIENTO { int id_seguimiento PK }
-```
+![Modelo conceptual](modelo-conceptual.png)
+
+Notación **pata de cuervo**: dos rayas = «uno y solo uno»; círculo + pata = «cero o muchos»; círculo + raya = «cero o uno». El identificador de cada entidad está subrayado. En este nivel no hay claves foráneas ni tipos de datos.
+
+## Entidades
+| Entidad | Identificador | Atributos |
+|---|---|---|
+| USUARIO | id_usuario | nombre, correo, perfil, fecha_registro, activo |
+| REPORTE | id_reporte | descripcion, fecha_reporte |
+| INCIDENTE | id_incidente | titulo, descripcion, fecha_creacion, fecha_cierre |
+| EVIDENCIA | id_evidencia | uri_archivo, tipo_mime, descripcion, fecha_carga |
+| SEGUIMIENTO | id_seguimiento | observacion, fecha_seguimiento, verificado |
+| CAMBIO ESTADO | id_historial | fecha_cambio, motivo |
+| CATEGORIA | id_categoria | nombre, descripcion |
+| UBICACION | id_ubicacion | localidad, barrio, direccion_referencia, latitud, longitud |
+| ESTADO | id_estado | nombre, descripcion |
+
+## Relaciones
+| Relación | Cardinalidad |
+|---|---|
+| USUARIO presenta REPORTE | 1 : 0..N |
+| UBICACION localiza REPORTE | 1 : 0..N |
+| UBICACION localiza INCIDENTE | 1 : 0..N |
+| CATEGORIA clasifica INCIDENTE | 1 : 0..N |
+| ESTADO es el estado actual de INCIDENTE | 1 : 0..N |
+| REPORTE describe INCIDENTE (atributo: fecha_asociacion) | **N : M** (0..N en ambos lados) |
+| REPORTE adjunta EVIDENCIA | 1 : 0..N |
+| INCIDENTE recibe SEGUIMIENTO | 1 : 0..N |
+| USUARIO redacta SEGUIMIENTO | 1 : 0..N |
+| INCIDENTE historiza CAMBIO ESTADO | 1 : 0..N |
+| USUARIO registra CAMBIO ESTADO | 1 : 0..N |
+| ESTADO es el estado nuevo de CAMBIO ESTADO | 1 : 0..N |
+| ESTADO es el estado anterior de CAMBIO ESTADO | 0..1 : 0..N (el alta no tiene estado anterior) |
 
 ## Decisiones
-- La tabla de asociación materializa N:M. Su PK compuesta impide asociaciones duplicadas.
-- Estado actual e historial se mantienen separados: se necesita lógica transaccional para evitar divergencia.
-- Reporte e incidente representan hechos diferentes: una observación y un problema urbano persistente.
+- Reporte e incidente son conceptos distintos: una observación de una persona y un problema urbano consolidado. Por eso su relación es N:M.
+- El cambio de estado es una entidad propia para conservar la auditoría (quién, cuándo, de qué estado a cuál y por qué).
+- Las evidencias se guardan como referencia a un archivo (URI), no como binario.
 
-## Validación pendiente
-Evaluar casos de incidentes simultáneos, evidencia ausente, cambios de estado inválidos y modificación de ubicación. Confirmar diagrama visual en herramienta acordada.
+El paso a tablas está en [`../03-logico/modelo-relacional.md`](../03-logico/modelo-relacional.md) y la evolución de los tres niveles en [`../04-fisico/evolucion-modelo.png`](../04-fisico/evolucion-modelo.png).
+
+*Los archivos `modelo-conceptual.dot` y `modelo-conceptual.png` se generan con `docs/03-logico/generar_modelos.py`.*

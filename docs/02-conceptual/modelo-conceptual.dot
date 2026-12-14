@@ -1,0 +1,29 @@
+// Generado por gen_modelos.py
+digraph G {
+ graph [layout=neato, splines=true, sep="+12", esep="+6", fontname="Liberation Sans", pad=0.25];
+ node [shape=plaintext, fontname="Liberation Sans", fontsize=15];
+ edge [dir=both, fontname="Liberation Sans", fontsize=13, color="#333333", arrowsize=1.1, fontcolor="#333333"];
+ label=<<b>Modelo conceptual</b> — entidades, atributos y relaciones (notación pata de cuervo)>; labelloc=t; fontsize=20;
+ USUARIO [pos="10.6,5.4!", label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#333333"><tr><td bgcolor="#eeeeee" align="center"><b>USUARIO</b></td></tr><tr><td align="left"><u>id_usuario</u></td></tr><tr><td align="left">nombre</td></tr><tr><td align="left">correo</td></tr><tr><td align="left">perfil</td></tr><tr><td align="left">fecha_registro</td></tr><tr><td align="left">activo</td></tr></table>>];
+ REPORTE [pos="3.7,7.2!", label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#333333"><tr><td bgcolor="#eeeeee" align="center"><b>REPORTE</b></td></tr><tr><td align="left"><u>id_reporte</u></td></tr><tr><td align="left">descripcion</td></tr><tr><td align="left">fecha_reporte</td></tr></table>>];
+ INCIDENTE [pos="3.7,3.0!", label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#333333"><tr><td bgcolor="#eeeeee" align="center"><b>INCIDENTE</b></td></tr><tr><td align="left"><u>id_incidente</u></td></tr><tr><td align="left">titulo</td></tr><tr><td align="left">descripcion</td></tr><tr><td align="left">fecha_creacion</td></tr><tr><td align="left">fecha_cierre</td></tr></table>>];
+ EVIDENCIA [pos="7.4,8.3!", label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#333333"><tr><td bgcolor="#eeeeee" align="center"><b>EVIDENCIA</b></td></tr><tr><td align="left"><u>id_evidencia</u></td></tr><tr><td align="left">uri_archivo</td></tr><tr><td align="left">tipo_mime</td></tr><tr><td align="left">descripcion</td></tr><tr><td align="left">fecha_carga</td></tr></table>>];
+ SEGUIMIENTO [pos="7.4,5.0!", label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#333333"><tr><td bgcolor="#eeeeee" align="center"><b>SEGUIMIENTO</b></td></tr><tr><td align="left"><u>id_seguimiento</u></td></tr><tr><td align="left">observacion</td></tr><tr><td align="left">fecha_seguimiento</td></tr><tr><td align="left">verificado</td></tr></table>>];
+ HISTORIAL_ESTADO [pos="7.4,1.6!", label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#333333"><tr><td bgcolor="#eeeeee" align="center"><b>CAMBIO ESTADO</b></td></tr><tr><td align="left"><u>id_historial</u></td></tr><tr><td align="left">fecha_cambio</td></tr><tr><td align="left">motivo</td></tr></table>>];
+ CATEGORIA [pos="0,4.1!", label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#333333"><tr><td bgcolor="#eeeeee" align="center"><b>CATEGORIA</b></td></tr><tr><td align="left"><u>id_categoria</u></td></tr><tr><td align="left">nombre</td></tr><tr><td align="left">descripcion</td></tr></table>>];
+ UBICACION [pos="0,6.9!", label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#333333"><tr><td bgcolor="#eeeeee" align="center"><b>UBICACION</b></td></tr><tr><td align="left"><u>id_ubicacion</u></td></tr><tr><td align="left">localidad</td></tr><tr><td align="left">barrio</td></tr><tr><td align="left">direccion_referencia</td></tr><tr><td align="left">latitud</td></tr><tr><td align="left">longitud</td></tr></table>>];
+ ESTADO [pos="0,1.4!", label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#333333"><tr><td bgcolor="#eeeeee" align="center"><b>ESTADO</b></td></tr><tr><td align="left"><u>id_estado</u></td></tr><tr><td align="left">nombre</td></tr><tr><td align="left">descripcion</td></tr></table>>];
+ USUARIO -> REPORTE [label="presenta", arrowtail=teetee, arrowhead=crowodot];
+ UBICACION -> REPORTE [label="localiza", arrowtail=teetee, arrowhead=crowodot];
+ UBICACION -> INCIDENTE [label="localiza", arrowtail=teetee, arrowhead=crowodot];
+ CATEGORIA -> INCIDENTE [label="clasifica", arrowtail=teetee, arrowhead=crowodot];
+ ESTADO -> INCIDENTE [label="estado actual", arrowtail=teetee, arrowhead=crowodot];
+ REPORTE -> EVIDENCIA [label="adjunta", arrowtail=teetee, arrowhead=crowodot];
+ INCIDENTE -> SEGUIMIENTO [label="recibe", arrowtail=teetee, arrowhead=crowodot];
+ USUARIO -> SEGUIMIENTO [label="redacta", arrowtail=teetee, arrowhead=crowodot];
+ INCIDENTE -> HISTORIAL_ESTADO [label="historiza", arrowtail=teetee, arrowhead=crowodot];
+ USUARIO -> HISTORIAL_ESTADO [label="registra", arrowtail=teetee, arrowhead=crowodot];
+ ESTADO -> HISTORIAL_ESTADO [label="estado nuevo", arrowtail=teetee, arrowhead=crowodot];
+ ESTADO -> HISTORIAL_ESTADO [label="estado anterior", arrowtail=teeodot, arrowhead=crowodot];
+ REPORTE -> INCIDENTE [label="describe\n(fecha_asociacion)", arrowtail=crowodot, arrowhead=crowodot];
+}

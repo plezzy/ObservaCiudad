@@ -6,9 +6,9 @@ Observatorio comunitario de reportes e incidentes urbanos — proyecto final de 
 
 ## Modelo y documentación
 - `docs/01-requisitos/`: problema, alcance y reglas.
-- `docs/02-conceptual/`: modelo entidad-relación.
-- `docs/03-logico/`: modelo relacional y normalización.
-- `docs/04-fisico/`: MySQL, restricciones, índices.
+- `docs/02-conceptual/`: modelo conceptual en pata de cuervo ([imagen](docs/02-conceptual/modelo-conceptual.png)).
+- `docs/03-logico/`: modelo lógico relacional ([imagen](docs/03-logico/modelo-logico.png)), normalización y álgebra relacional.
+- `docs/04-fisico/`: modelo físico en Workbench, restricciones e índices, y la [evolución de los tres modelos](docs/04-fisico/evolucion-modelo.png).
 - `docs/05-arquitectura/`: auditoría de rúbrica, objetos y matriz de permisos.
 - `database/`: scripts SQL versionados.
 - `tests/`: pruebas SQL reproducibles.

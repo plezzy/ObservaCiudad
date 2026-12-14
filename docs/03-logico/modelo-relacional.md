@@ -1,4 +1,9 @@
 # Modelo lógico relacional y normalización
+
+![Modelo lógico](modelo-logico.png)
+
+Notación pata de cuervo; cada línea llega a la fila de la clave foránea. Generado con `generar_modelos.py` (ver su cabecera).
+
 Convención: PK (clave primaria), FK (clave foránea), UQ (única).
 
 - USUARIO(id_usuario PK, nombre, correo UQ, perfil, fecha_registro, activo)
@@ -28,6 +33,3 @@ Convención: PK (clave primaria), FK (clave foránea), UQ (única).
 - 2FN: en la única clave primaria compuesta, fecha_asociacion depende del par completo.
 - 3FN: catálogos categoría y estado están separados; no se repiten sus nombres en incidente. Los atributos no clave dependen de la clave y no de otro atributo no clave bajo las reglas definidas.
 - Los campos localidad y barrio son texto: esta versión no garantiza el catálogo oficial ni la dependencia barrio→localidad; se debe revisar si se incorpora un catálogo territorial.
-
-## Observación
-La normalización es análisis del dominio, no un certificado automático. La implementación física debe contrastarse con estas dependencias y las reglas de negocio.
