@@ -48,9 +48,27 @@ El documento sigue la estructura de la rúbrica del curso [7] y presenta el nego
 
 # III. Modelo relacional en Workbench
 
-El modelo de la Fig. 1 se construyó en MySQL Workbench (`docs/04-fisico/diagramERR.mwb`) y coincide con el script `database/01_schema.sql`; una prueba automática (`tests/test_workbench_model.py`) compara las tablas y vistas del archivo `.mwb` con el DDL.
+El modelo de datos se construyó en tres niveles, cada uno más cercano a la implementación que el anterior [4]: conceptual (qué información maneja el negocio), lógico (cómo se organiza en relaciones) y físico (cómo se implementa en MySQL 8). Los tres usan la notación pata de cuervo: dos rayas indican «uno y solo uno»; el círculo con la pata, «cero o muchos»; y el círculo con una raya, «cero o uno».
 
-![Fig. 1. Modelo EER de ObservaCiudad en MySQL Workbench.](<../../docs/04-fisico/diagrama-ERR.png>)
+## A. Modelo conceptual
+
+La Fig. 1 muestra las nueve entidades del negocio con sus atributos; el identificador de cada una aparece subrayado. En este nivel no hay claves foráneas ni tipos de datos: las relaciones se expresan con líneas y un verbo. Un usuario presenta reportes, redacta seguimientos y registra cambios de estado; una ubicación localiza reportes e incidentes; una categoría clasifica incidentes; y un estado es el estado actual de un incidente y el estado anterior o nuevo de cada cambio. La relación entre reporte e incidente es de muchos a muchos («describe») y tiene su propio atributo, la fecha de asociación.
+
+![Fig. 1. Modelo conceptual de ObservaCiudad (notación pata de cuervo).](<../../docs/02-conceptual/modelo-conceptual.png>)
+
+## B. Modelo lógico relacional
+
+En el modelo lógico (Fig. 2) cada entidad se convierte en una relación (tabla) con su clave primaria (PK), y cada relación 1:N se representa con una clave foránea (FK) en la tabla del lado «muchos». La relación N:M entre reporte e incidente se transforma en la tabla `reporte_incidente`, cuya PK compuesta (`id_reporte`, `id_incidente`) está formada por dos FK e impide asociar dos veces el mismo par. Las relaciones con `estado` desde el historial se distinguen por dos FK distintas: `id_estado_anterior` (opcional) e `id_estado_nuevo`. Todavía no se usan tipos de datos del gestor.
+
+![Fig. 2. Modelo lógico relacional: tablas, claves primarias y foráneas.](<../../docs/03-logico/modelo-logico.png>)
+
+*Normalización.* El esquema está en tercera forma normal (3FN) [4]: los atributos son atómicos y no hay grupos repetitivos (1FN); en la única tabla con clave compuesta, `reporte_incidente`, el atributo `fecha_asociacion` depende del par completo (2FN); y categorías, estados y ubicaciones se separan en tablas propias para eliminar dependencias transitivas desde `incidente` (3FN).
+
+## C. Modelo físico en MySQL Workbench
+
+El modelo físico (Fig. 3) se construyó en MySQL Workbench (`docs/04-fisico/diagramERR.mwb`) y coincide con el script `database/01_schema.sql`; una prueba automática (`tests/test_workbench_model.py`) compara las tablas y vistas del archivo `.mwb` con el DDL. Este nivel añade los tipos de datos de MySQL, las restricciones `NOT NULL`, `DEFAULT` y `CHECK`, los índices, los triggers y el motor InnoDB.
+
+![Fig. 3. Modelo físico (EER) de ObservaCiudad en MySQL Workbench.](<../../docs/04-fisico/diagrama-ERR.png>)
 
 La Tabla I resume las diez tablas.
 
@@ -73,9 +91,13 @@ Table: Tabla I. Tablas del modelo relacional
 
 *Restricciones de integridad.* Además de PK, FK y `UNIQUE` (correo de usuario, nombres de catálogos), se definieron `CHECK` sobre rangos de latitud y longitud, coherencia del par de coordenadas y `fecha_cierre ≥ fecha_creacion`. Al eliminar un reporte se eliminan en cascada sus evidencias y asociaciones.
 
-*Normalización.* El esquema está en tercera forma normal (3FN) [4]: los atributos son atómicos y no hay grupos repetitivos (1FN); en la única tabla con clave compuesta, `reporte_incidente`, el atributo `fecha_asociacion` depende del par completo (2FN); y categorías, estados y ubicaciones se separan en tablas propias para eliminar dependencias transitivas desde `incidente` (3FN).
-
 *Datos de prueba.* `database/02_datos.sql` carga 10 o más registros en cada tabla principal: 10 usuarios, 10 categorías, 10 ubicaciones, 10 incidentes, 12 reportes, 13 asociaciones N:M, 10 evidencias, 10 seguimientos y 16 registros de historial coherentes con el estado de cada incidente. El catálogo `estado` tiene 4 filas porque el ciclo de vida solo tiene cuatro estados.
+
+## D. Evolución entre los modelos
+
+La Fig. 4 sigue la relación entre reporte e incidente a lo largo de los tres niveles. En el conceptual es una relación N:M directa con un atributo propio; en el lógico se convierte en la tabla puente `reporte_incidente`, con PK compuesta y dos FK, y la N:M queda descompuesta en dos relaciones 1:N; en el físico cada columna recibe su tipo de MySQL y aparecen la clave primaria compuesta, el índice que MySQL crea para la FK de `id_incidente`, el borrado en cascada desde `reporte` y el motor InnoDB.
+
+![Fig. 4. Evolución del modelo en la relación reporte–incidente: conceptual, lógico y físico.](<../../docs/04-fisico/evolucion-modelo.png>)
 
 # IV. Matriz de perfiles
 
@@ -618,23 +640,23 @@ DELIMITER ;
 
 ## A. Vista de descomposición
 
-Las vistas siguen el enfoque de [6]. La vista de descomposición (Fig. 2) muestra qué hace el sistema y cómo se agrupan sus funcionalidades. Sigue las convenciones del curso: el sistema de información (ObservaCiudad) se divide en cinco módulos funcionales (Usuarios y acceso, Reportes ciudadanos, Gestión de incidentes, Catálogos e Indicadores), estos en nueve submódulos y estos en 23 funcionalidades.
+Las vistas siguen el enfoque de [6]. La vista de descomposición (Fig. 5) muestra qué hace el sistema y cómo se agrupan sus funcionalidades. Sigue las convenciones del curso: el sistema de información (ObservaCiudad) se divide en cinco módulos funcionales (Usuarios y acceso, Reportes ciudadanos, Gestión de incidentes, Catálogos e Indicadores), estos en nueve submódulos y estos en 23 funcionalidades.
 
 Cada funcionalidad está implementada: las de consulta y CRUD corresponden a rutas HTTP con el ORM (Tabla X); registrar reporte, crear incidente, cambiar estado y registrar seguimiento se apoyan en los procedimientos almacenados (Tabla VII); y los indicadores, en las funciones y las vistas de la base de datos (Tablas VIII y III). Las ubicaciones, los estados y las evidencias se gestionan directamente en la base de datos, por lo que no aparecen como funcionalidades de la API.
 
-![Fig. 2. Vista de descomposición: sistema de información, módulos, submódulos y funcionalidades.](<../../docs/05-arquitectura/diagramas/descomposicion.png>)
+![Fig. 5. Vista de descomposición: sistema de información, módulos, submódulos y funcionalidades.](<../../docs/05-arquitectura/diagramas/descomposicion.png>)
 
 ## B. Vista de componentes y conectores
 
-La Fig. 3 muestra los componentes en ejecución y cómo se comunican. El cliente (Swagger UI) habla HTTP/JSON con FastAPI. FastAPI resuelve la autenticación mediante dependencias y accede a MySQL a través de SQLAlchemy y el driver PyMySQL (protocolo MySQL sobre TCP 3306). Dentro del servidor, las rutinas escriben en las tablas en transacción, los triggers y las restricciones validan cada operación DML y los roles controlan qué rutinas puede ejecutar cada cuenta.
+La Fig. 6 muestra los componentes en ejecución y cómo se comunican. El cliente (Swagger UI) habla HTTP/JSON con FastAPI. FastAPI resuelve la autenticación mediante dependencias y accede a MySQL a través de SQLAlchemy y el driver PyMySQL (protocolo MySQL sobre TCP 3306). Dentro del servidor, las rutinas escriben en las tablas en transacción, los triggers y las restricciones validan cada operación DML y los roles controlan qué rutinas puede ejecutar cada cuenta.
 
-![Fig. 3. Vista de componentes y conectores.](<../../docs/05-arquitectura/diagramas/componentes.png>)
+![Fig. 6. Vista de componentes y conectores.](<../../docs/05-arquitectura/diagramas/componentes.png>)
 
 ## C. Vista de modelado
 
-La Fig. 4 representa el comportamiento de la operación central del negocio, el cambio de estado de un incidente, desde la petición HTTP hasta el `COMMIT` o el `ROLLBACK`, junto con el ciclo de vida que la base de datos hace cumplir.
+La Fig. 7 representa el comportamiento de la operación central del negocio, el cambio de estado de un incidente, desde la petición HTTP hasta el `COMMIT` o el `ROLLBACK`, junto con el ciclo de vida que la base de datos hace cumplir.
 
-![Fig. 4. Vista de modelado: cambio de estado y ciclo de vida del incidente.](<../../docs/05-arquitectura/diagramas/modelado.png>)
+![Fig. 7. Vista de modelado: cambio de estado y ciclo de vida del incidente.](<../../docs/05-arquitectura/diagramas/modelado.png>)
 
 # IX. Conclusiones
 
@@ -692,39 +714,39 @@ Para reinstalar la base completa desde cero (por ejemplo, antes de una demostrac
 
 # Apéndice C: Evidencias de ejecución
 
-Las Figs. 5 a 12 muestran la ejecución de las operaciones principales desde Swagger UI sobre la base de datos de demostración. En las capturas se ocultó la cabecera de autenticación.
+Las Figs. 8 a 15 muestran la ejecución de las operaciones principales desde Swagger UI sobre la base de datos de demostración. En las capturas se ocultó la cabecera de autenticación.
 
-En la Fig. 5, la interfaz generada por FastAPI lista las 21 rutas del Apéndice A; las protegidas muestran el candado de autenticación.
+En la Fig. 8, la interfaz generada por FastAPI lista las 21 rutas del Apéndice A; las protegidas muestran el candado de autenticación.
 
-![Fig. 5. Documentación interactiva (Swagger UI) con las 21 rutas de la API.](<../../docs/evidencias/01-swagger-rutas.png>)
+![Fig. 8. Documentación interactiva (Swagger UI) con las 21 rutas de la API.](<../../docs/evidencias/01-swagger-rutas.png>)
 
-En la Fig. 6, el procedimiento `sp_registrar_reporte` creó el reporte 15 y su asociación con el incidente 1 en una sola transacción.
+En la Fig. 9, el procedimiento `sp_registrar_reporte` creó el reporte 15 y su asociación con el incidente 1 en una sola transacción.
 
-![Fig. 6. Registro de un reporte por un ciudadano (POST /reportes, 201).](<../../docs/evidencias/02-post-reporte.png>)
+![Fig. 9. Registro de un reporte por un ciudadano (POST /reportes, 201).](<../../docs/evidencias/02-post-reporte.png>)
 
-En la Fig. 7, `sp_crear_incidente` creó el incidente 13 en estado PENDIENTE, su historial inicial y la asociación con el reporte 4.
+En la Fig. 10, `sp_crear_incidente` creó el incidente 13 en estado PENDIENTE, su historial inicial y la asociación con el reporte 4.
 
-![Fig. 7. Alta de un incidente con la cuenta de moderador (POST /incidentes, 201).](<../../docs/evidencias/03-post-incidente.png>)
+![Fig. 10. Alta de un incidente con la cuenta de moderador (POST /incidentes, 201).](<../../docs/evidencias/03-post-incidente.png>)
 
-En la Fig. 8, `sp_cambiar_estado_incidente` validó la transición PENDIENTE → VERIFICADO y escribió el historial.
+En la Fig. 11, `sp_cambiar_estado_incidente` validó la transición PENDIENTE → VERIFICADO y escribió el historial.
 
-![Fig. 8. Cambio de estado del incidente 13 a VERIFICADO (200).](<../../docs/evidencias/04-cambio-estado.png>)
+![Fig. 11. Cambio de estado del incidente 13 a VERIFICADO (200).](<../../docs/evidencias/04-cambio-estado.png>)
 
-En la Fig. 9 se observan el alta (anterior nulo → 1) y el cambio 1 → 2, ambos con responsable y motivo.
+En la Fig. 12 se observan el alta (anterior nulo → 1) y el cambio 1 → 2, ambos con responsable y motivo.
 
-![Fig. 9. Historial del incidente 13 (GET /incidentes/13/historial, 200).](<../../docs/evidencias/05-historial.png>)
+![Fig. 12. Historial del incidente 13 (GET /incidentes/13/historial, 200).](<../../docs/evidencias/05-historial.png>)
 
-La Fig. 10 muestra que el incidente 1 tiene tres reportes asociados tras el registro de la Fig. 6.
+La Fig. 13 muestra que el incidente 1 tiene tres reportes asociados tras el registro de la Fig. 9.
 
-![Fig. 10. Función fn_total_reportes_incidente expuesta por HTTP (200).](<../../docs/evidencias/06-funcion-total-reportes.png>)
+![Fig. 13. Función fn_total_reportes_incidente expuesta por HTTP (200).](<../../docs/evidencias/06-funcion-total-reportes.png>)
 
-En la Fig. 11, la vista incluye las categorías sin incidentes, con total cero, gracias a la reunión externa izquierda.
+En la Fig. 14, la vista incluye las categorías sin incidentes, con total cero, gracias a la reunión externa izquierda.
 
-![Fig. 11. Vista vw_resumen_por_categoria (GET /indicadores/categorias, 200).](<../../docs/evidencias/07-vistas-categorias.png>)
+![Fig. 14. Vista vw_resumen_por_categoria (GET /indicadores/categorias, 200).](<../../docs/evidencias/07-vistas-categorias.png>)
 
-En la Fig. 12, la API rechaza la operación porque el perfil ciudadano no está autorizado, coherente con la Tabla II.
+En la Fig. 15, la API rechaza la operación porque el perfil ciudadano no está autorizado, coherente con la Tabla II.
 
-![Fig. 12. Intento de alta de incidente con la cuenta de ciudadano (403).](<../../docs/evidencias/08-permiso-denegado.png>)
+![Fig. 15. Intento de alta de incidente con la cuenta de ciudadano (403).](<../../docs/evidencias/08-permiso-denegado.png>)
 
 # Referencias
 

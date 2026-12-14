@@ -1,4 +1,9 @@
-# Modelo físico propuesto
+# Modelo físico
+
+![Modelo físico en Workbench](diagrama-ERR.png)
+
+La evolución conceptual → lógico → físico de la relación reporte–incidente está en [evolucion-modelo.png](evolucion-modelo.png) (generada con `python3 docs/04-fisico/evolucion_modelo.py docs/04-fisico/evolucion-modelo.png`).
+
 Motor MySQL 8.0.16+ con InnoDB, colación utf8mb4_0900_ai_ci. Script base en `database/01_schema.sql`.
 
 - PK enteras AUTO_INCREMENT, salvo PK compuesta en `reporte_incidente`.
@@ -6,7 +11,7 @@ Motor MySQL 8.0.16+ con InnoDB, colación utf8mb4_0900_ai_ci. Script base en `da
 - CHECK para latitud, longitud, par de coordenadas y fechas de incidente.
 - Tres índices adicionales orientados a filtros por zona, categoría/estado e historial cronológico.
 - El modelo **ya está incorporado**: `diagramERR.mwb` (editable en Workbench) y `diagrama-ERR.png` (captura del EER). La imagen contiene visualmente 10 tablas y 3 vistas. El archivo `.mwb` es un ZIP/XML de Workbench. Se inspeccionó su contenido: diez tablas con nombres idénticos al DDL, tres vistas (`vw_incidentes_con_reportes`, `vw_pendientes_por_zona`, `vw_resumen_por_categoria`) y esquema `observaciudad`. También contiene un esquema vacío por defecto `mydb`, que no se representa como tabla adicional. La prueba `tests/test_workbench_model.py` contrasta las tablas y vistas con el DDL y verifica la imagen PNG.
-- Verificación del EER: 10 tablas, PK y FK, la PK compuesta de `reporte_incidente`, cardinalidades 1:N y N:M y tipos/relaciones compatibles con el esquema SQL. Si Workbench hace reverse engineering sobre otro servidor/esquema, confirmar que sea la misma `observaciudad` ejecutada por FastAPI.
+- Verificación del EER: 10 tablas, PK y FK, la PK compuesta de `reporte_incidente`, cardinalidades 1:N y N:M y tipos/relaciones compatibles con el esquema SQL. 
 - Para evolución del esquema, evitar ejecutar el DDL sobre bases con datos sin migraciones controladas.
 
 ## Orden de ejecución
