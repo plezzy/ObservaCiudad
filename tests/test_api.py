@@ -73,3 +73,31 @@ def test_citizen_cannot_modify_catalog():
     r = client.post("/categorias", auth=basic("citizen"),
                     json={"nombre": "No permitido"})
     assert r.status_code == 403
+
+def test_moderator_creates_incident_with_history():
+    a = basic("moderator")
+    r = client.post("/incidentes", auth=a, json={
+        "titulo": "Sumidero tapado", "descripcion": "Encharcamiento por API",
+        "id_categoria": 1, "id_ubicacion": 2, "id_reporte": 3})
+    assert r.status_code == 201, r.text
+    iid = r.json()["id_incidente"]
+    assert iid > 0
+    h = client.get(f"/incidentes/{iid}/historial", auth=basic("citizen"))
+    assert h.status_code == 200
+    rows = h.json()
+    assert len(rows) == 1 and rows[0]["id_estado_anterior"] is None
+    assert client.get(f"/incidentes/{iid}/total-reportes", auth=a).json()["total_reportes"] == 1
+
+def test_incident_creation_rules():
+    r = client.post("/incidentes", auth=basic("citizen"), json={
+        "titulo": "x", "descripcion": "x", "id_categoria": 1, "id_ubicacion": 1})
+    assert r.status_code == 403
+    r = client.post("/incidentes", auth=basic("moderator"), json={
+        "titulo": "x", "descripcion": "x", "id_categoria": 1, "id_ubicacion": 1,
+        "id_reporte": 999999})
+    assert r.status_code in (400, 409)
+    assert client.get("/incidentes/999999/historial", auth=basic("admin")).status_code == 404
+
+def test_seeded_history_is_ordered():
+    rows = client.get("/incidentes/5/historial", auth=basic("citizen")).json()
+    assert [x["id_estado_nuevo"] for x in rows] == [1, 2, 3]

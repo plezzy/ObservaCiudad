@@ -62,3 +62,13 @@ class ReporteIncidente(Base):
     __tablename__ = "reporte_incidente"
     id_reporte: Mapped[int] = mapped_column(ForeignKey("reporte.id_reporte"), primary_key=True)
     id_incidente: Mapped[int] = mapped_column(ForeignKey("incidente.id_incidente"), primary_key=True)
+
+class HistorialEstado(Base):
+    __tablename__ = "historial_estado"
+    id_historial: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id_incidente: Mapped[int] = mapped_column(ForeignKey("incidente.id_incidente"))
+    id_estado_anterior: Mapped[int | None] = mapped_column(ForeignKey("estado.id_estado"), nullable=True)
+    id_estado_nuevo: Mapped[int] = mapped_column(ForeignKey("estado.id_estado"))
+    id_usuario_responsable: Mapped[int] = mapped_column(ForeignKey("usuario.id_usuario"))
+    fecha_cambio: Mapped[datetime] = mapped_column(DateTime)
+    motivo: Mapped[str] = mapped_column(String(500))
