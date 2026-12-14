@@ -63,10 +63,9 @@ Consultar también [contrato de 21 rutas HTTP](docs/06-api/endpoints.md) y [prue
 - **Informe final:** [PDF](docs/informe-final/Informe_ObservaCiudad.pdf), [Word editable](docs/informe-final/Informe_ObservaCiudad.docx) y [Markdown](docs/informe-final/Informe_ObservaCiudad.md), con las 9 secciones de la rúbrica.
 - [Ocho consultas de álgebra relacional](docs/03-logico/algebra-relacional.md), correspondencia con SQL.
 - [Tres vistas arquitectónicas](docs/05-arquitectura/vistas-arquitectonicas.md), imágenes PNG generadas desde `docs/05-arquitectura/diagramas/*.dot`.
-- [Modelo físico](docs/04-fisico/implementacion.md), [diagrama EER PNG](docs/04-fisico/diagrama%20ERR.png) y [archivo Workbench `.mwb`](docs/04-fisico/diagramERR.mwb).
+- [Modelo físico](docs/04-fisico/implementacion.md), [diagrama EER PNG](docs/04-fisico/diagrama-ERR.png) y [archivo Workbench `.mwb`](docs/04-fisico/diagramERR.mwb).
 
-## Pendiente del equipo antes de la sustentación
-- Capturas de Swagger (POST reporte, POST incidente, cambio de estado y su historial) si el docente las pide.
-- Reordenar las líneas del diagrama EER en Workbench si se quiere una imagen más limpia, y volver a exportar `diagrama ERR.png`.
+## Evidencias
+Capturas de Swagger de las operaciones principales en `docs/evidencias/` (anexo C del informe).
 
 Consultar `docs/05-arquitectura/auditoria-rubrica.md` y `docs/05-arquitectura/roles-y-logica.md`.
