@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 
 BASE = Path(__file__).resolve().parents[1]
 MWB = BASE / "docs/04-fisico/diagramERR.mwb"
-PNG = BASE / "docs/04-fisico/diagrama ERR.png"
+PNG = BASE / "docs/04-fisico/diagrama-ERR.png"
 DDL = BASE / "database/01_schema.sql"
 
 class WorkbenchModelTest(unittest.TestCase):
