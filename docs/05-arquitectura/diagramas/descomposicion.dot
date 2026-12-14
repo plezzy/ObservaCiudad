@@ -1,17 +1,38 @@
+// Vista de descomposición funcional de ObservaCiudad (diagrama radial).
+// El título, las convenciones y los nombres se añaden con componer_descomposicion.py.
+// Convenciones (como en el ejemplo del curso): sistema de información (amarillo),
+// módulo (verde), submódulo (rojo) y funcionalidad (morado).
 digraph G {
-  rankdir=LR; nodesep=0.12; ranksep=0.7;
-  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, fillcolor="#eef3f8", color="#5b7a99"];
-  edge [color="#5b7a99", arrowsize=0.7];
-  SYS [label="ObservaCiudad", fillcolor="#2f4f6f", fontcolor="white", fontsize=13];
-  DOC [label="Documentación", fillcolor="#dbe6f0"]; API [label="Backend FastAPI", fillcolor="#dbe6f0"];
-  DB  [label="Base de datos MySQL 8", fillcolor="#dbe6f0"]; TEST [label="Pruebas", fillcolor="#dbe6f0"];
-  SYS -> {DOC API DB TEST};
-  DOC -> {d1 d2 d3};
-  d1 [label="Modelos ER / lógico /\nfísico (Workbench)"]; d2 [label="Arquitectura,\nroles y rúbrica"]; d3 [label="Informe, guía local\ny Swagger"];
-  API -> {a1 a2 a3 a4};
-  a1 [label="main.py\n21 rutas HTTP"]; a2 [label="security.py\nHTTP Basic + perfiles"]; a3 [label="models.py\nORM SQLAlchemy"]; a4 [label="db.py\nsesión y CALL"];
-  DB -> {b0 b1 b2 b3 b4 b5};
-  b0 [label="00_reset /\ninstalar.sh"]; b1 [label="01_schema\ntablas, FK, índices"]; b2 [label="02_datos\nsemillas"]; b3 [label="03 vistas y\nconsultas"]; b4 [label="04-06 funciones,\ntriggers, procedimientos"]; b5 [label="07 roles\ny permisos"];
-  TEST -> {t1 t2 t3 t4};
-  t1 [label="test_logica_negocio.sql"]; t2 [label="test_api.py"]; t3 [label="test_roles_permisos.sh"]; t4 [label="GitHub Actions\nMySQL 8"];
+  graph [layout=twopi, root=SIS, ranksep="1.05 1.1 1.2", overlap=false, splines=true, fontname="Liberation Sans"];
+  node  [shape=ellipse, style=filled, fontname="Liberation Sans", fontsize=10, penwidth=1.2, margin="0.06,0.04"];
+  edge  [color="#333333", arrowsize=0.6];
+
+  node [fillcolor="#fff2cc", color="#d6b656"]; SIS [label="ObservaCiudad", fontsize=16];
+  node [fillcolor="#d5e8d4", color="#82b366", fontsize=14];
+  M1 [label="Usuarios\ny acceso"]; M2 [label="Reportes\nciudadanos"]; M3 [label="Gestión de\nincidentes"]; M4 [label="Catálogos"]; M5 [label="Indicadores"];
+  node [fillcolor="#f8cecc", color="#b85450", fontsize=13];
+  S11 [label="Autenticación"]; S12 [label="Usuarios"];
+  S21 [label="Reportes"];
+  S31 [label="Incidentes"]; S32 [label="Ciclo de vida"]; S33 [label="Seguimiento"];
+  S41 [label="Categorías"];
+  S51 [label="Por incidente"]; S52 [label="Resúmenes"];
+  node [fillcolor="#e1d5e7", color="#9673a6", fontsize=13];
+  F111 [label="Iniciar sesión"]; F112 [label="Validar perfil"];
+  F121 [label="Listar\nusuarios"]; F122 [label="Consultar\nusuario"];
+  F211 [label="Registrar\nreporte"]; F212 [label="Asociar reporte\na incidente"]; F213 [label="Listar\nreportes"]; F214 [label="Consultar\nreporte"];
+  F311 [label="Crear\nincidente"]; F312 [label="Listar\nincidentes"]; F313 [label="Consultar\nincidente"];
+  F321 [label="Cambiar\nestado"]; F322 [label="Consultar\nhistorial"];
+  F331 [label="Registrar\nseguimiento"];
+  F411 [label="Listar\ncategorías"]; F412 [label="Crear\ncategoría"]; F413 [label="Actualizar\ncategoría"]; F414 [label="Eliminar\ncategoría"];
+  F511 [label="Contar\nreportes"]; F512 [label="Calcular días\nabierto"];
+  F521 [label="Incidentes por\ncategoría"]; F522 [label="Pendientes\npor zona"]; F523 [label="Incidentes\ncon reportes"];
+
+  SIS -> {M1 M2 M3 M4 M5};
+  M1 -> {S11 S12}; M2 -> S21; M3 -> {S31 S32 S33}; M4 -> S41; M5 -> {S51 S52};
+  S11 -> {F111 F112}; S12 -> {F121 F122};
+  S21 -> {F211 F212 F213 F214};
+  S31 -> {F311 F312 F313}; S32 -> {F321 F322}; S33 -> F331;
+  S41 -> {F411 F412 F413 F414};
+  S51 -> {F511 F512}; S52 -> {F521 F522 F523};
+
 }
